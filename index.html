@@ -2992,5 +2992,558 @@
       }
     })();
   </script>
+  <!-- ========================================================================
+       COMBINED ADD-ON: COPYRIGHT FOOTER + FRIEND CHALLENGE & CUSTOM BUILDER
+       Paste this entire block in ONE spot: directly above </body> in index.html
+       ======================================================================== -->
+  <footer id="pricepointLegalFooter" style="max-width: 520px; width: 100%; text-align: center; padding: 12px 16px 24px; color: #64748b; font-size: 0.72rem; line-height: 1.5;">
+    <div>&copy; 2026 PricePoint. All Rights Reserved. Unauthorized copying or redistribution of this source code is prohibited.</div>
+    <div>Item photos retrieved via Wikipedia &amp; Wikimedia Commons APIs. Prices shown are approximate estimates for gameplay.</div>
+  </footer>
+
+  <script>
+    (function initCombinedPricePointAddon() {
+      // Safety guard: stops the script from running twice if pasted more than once
+      if (window.__pricePointCombinedAddonLoaded) return;
+      window.__pricePointCombinedAddonLoaded = true;
+
+      /* ----------------------------------------------------------------------
+         1. ADJUSTABLE PARAMETERS (You can change these numbers anytime)
+         ---------------------------------------------------------------------- */
+      const CHALLENGE_CONFIG = {
+        DEFAULT_ITEMS_COUNT: 5,     // How many items are shared after finishing a round
+        SHOW_TARGET_SCORE: true,    // Change to false to hide your score until your friend finishes
+        MAX_NAME_LENGTH: 20,        // Maximum letters allowed in the challenger name box
+        NAME_STORAGE_KEY: "pricepoint_challenger_name_v1"
+      };
+
+      const challengeState = {
+        active: false,
+        items: [],
+        targetScore: null,
+        challengerName: ""
+      };
+
+      /* ----------------------------------------------------------------------
+         2. DARK-MODE CSS STYLES FOR BANNER, NAME INPUT & CUSTOM BUILDER
+         ---------------------------------------------------------------------- */
+      const styleEl = document.createElement("style");
+      styleEl.textContent = `
+        .modal-card {
+          overflow-y: auto;
+        }
+        .challenge-banner {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 10px;
+          background: rgba(56, 189, 248, 0.12);
+          border: 1px solid rgba(56, 189, 248, 0.4);
+          color: var(--text-primary);
+          padding: 10px 14px;
+          border-radius: var(--radius-md);
+          font-size: 0.84rem;
+          font-weight: 700;
+        }
+        .challenge-banner-left {
+          display: flex;
+          align-items: center;
+          gap: 8px;
+          min-width: 0;
+        }
+        .challenge-banner-left svg {
+          color: var(--accent-primary);
+          flex-shrink: 0;
+        }
+        .challenge-exit-btn {
+          background: var(--bg-surface);
+          border: 1px solid var(--border-subtle);
+          color: var(--text-secondary);
+          font-size: 0.75rem;
+          font-weight: 700;
+          padding: 4px 10px;
+          border-radius: 999px;
+          cursor: pointer;
+          flex-shrink: 0;
+        }
+        .challenge-exit-btn:hover {
+          color: var(--text-primary);
+          border-color: rgba(255, 255, 255, 0.25);
+        }
+        .challenge-compare-box {
+          background: var(--bg-elevated);
+          border: 1px solid var(--border-subtle);
+          border-radius: var(--radius-md);
+          padding: 12px 14px;
+          display: flex;
+          flex-direction: column;
+          gap: 6px;
+          text-align: center;
+        }
+        .challenge-verdict {
+          font-size: 1rem;
+          font-weight: 800;
+          letter-spacing: -0.01em;
+        }
+        .challenge-verdict.win { color: var(--tier-green); }
+        .challenge-verdict.tie { color: var(--tier-yellow); }
+        .challenge-verdict.lose { color: var(--tier-red); }
+        .challenge-sub {
+          font-size: 0.82rem;
+          color: var(--text-secondary);
+          font-variant-numeric: tabular-nums;
+        }
+        .challenge-name-input,
+        .challenge-select {
+          width: 100%;
+          background: var(--bg-primary);
+          border: 1px solid var(--border-subtle);
+          border-radius: var(--radius-sm);
+          color: var(--text-primary);
+          padding: 9px 12px;
+          font-size: 0.84rem;
+          font-weight: 600;
+          outline: none;
+          transition: border-color var(--transition-fast);
+        }
+        .challenge-name-input:focus,
+        .challenge-select:focus {
+          border-color: var(--accent-primary);
+        }
+        .challenge-name-input::placeholder {
+          color: var(--text-muted);
+          font-weight: 500;
+        }
+        .custom-builder-section {
+          margin-top: 4px;
+          padding-top: 14px;
+          border-top: 1px solid var(--border-subtle);
+          display: flex;
+          flex-direction: column;
+          gap: 10px;
+        }
+        .custom-builder-row {
+          display: grid;
+          grid-template-columns: 1.3fr 1fr;
+          gap: 8px;
+        }
+        .custom-link-output {
+          width: 100%;
+          background: var(--bg-primary);
+          border: 1px solid var(--border-subtle);
+          border-radius: var(--radius-sm);
+          color: var(--accent-primary);
+          font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+          font-size: 0.72rem;
+          padding: 8px 10px;
+          outline: none;
+        }
+        .btn-with-icon {
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          gap: 8px;
+        }
+      `;
+      document.head.appendChild(styleEl);
+
+      /* ----------------------------------------------------------------------
+         3. HELPER FUNCTIONS: NAME CLEANING, LINK BUILDING & CLIPBOARD COPY
+         ---------------------------------------------------------------------- */
+      function sanitizeName(raw) {
+        return String(raw || "")
+          .replace(/[<>]/g, "")
+          .trim()
+          .slice(0, CHALLENGE_CONFIG.MAX_NAME_LENGTH);
+      }
+
+      function getSavedChallengerName() {
+        try {
+          return sanitizeName(localStorage.getItem(CHALLENGE_CONFIG.NAME_STORAGE_KEY) || "");
+        } catch {
+          return "";
+        }
+      }
+
+      function setSavedChallengerName(name) {
+        const clean = sanitizeName(name);
+        try {
+          localStorage.setItem(CHALLENGE_CONFIG.NAME_STORAGE_KEY, clean);
+        } catch {}
+        if (summaryNameInput && summaryNameInput.value !== clean) summaryNameInput.value = clean;
+        if (modalNameInput && modalNameInput.value !== clean) modalNameInput.value = clean;
+        return clean;
+      }
+
+      function pickUniqueBaseItems(category, count) {
+        const pool = category === "All"
+          ? ITEMS_CATALOG
+          : ITEMS_CATALOG.filter((item) => item.cat === category);
+
+        const shuffled = [...pool];
+        for (let i = shuffled.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+        }
+
+        const picked = [];
+        const seenBaseKeys = new Set();
+        for (const item of shuffled) {
+          if (!seenBaseKeys.has(item.baseKey)) {
+            seenBaseKeys.add(item.baseKey);
+            picked.push(item);
+            if (picked.length === count) break;
+          }
+        }
+        return picked;
+      }
+
+      function buildChallengeUrl({ itemIds, targetScore = null, challengerName = "" }) {
+        const shareUrl = new URL(window.location.href);
+        shareUrl.search = "";
+        shareUrl.searchParams.set("c", itemIds.join(","));
+
+        if (targetScore !== null && targetScore > 0) {
+          shareUrl.searchParams.set("s", String(targetScore));
+        }
+
+        const cleanName = sanitizeName(challengerName);
+        if (cleanName) {
+          shareUrl.searchParams.set("n", cleanName);
+        }
+
+        return shareUrl.toString();
+      }
+
+      async function copyTextToClipboard(text) {
+        try {
+          await navigator.clipboard.writeText(text);
+          return true;
+        } catch {
+          const temp = document.createElement("textarea");
+          temp.value = text;
+          document.body.appendChild(temp);
+          temp.select();
+          const ok = document.execCommand("copy");
+          document.body.removeChild(temp);
+          return ok;
+        }
+      }
+
+      /* ----------------------------------------------------------------------
+         4. BUILD & INSERT CHALLENGE CONTROLS INTO YOUR EXISTING SCREENS
+         ---------------------------------------------------------------------- */
+      const linkSvgIcon = `
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path>
+          <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path>
+        </svg>
+      `;
+
+      const bannerEl = document.createElement("div");
+      bannerEl.className = "challenge-banner hidden";
+      bannerEl.innerHTML = `
+        <div class="challenge-banner-left">
+          ${linkSvgIcon}
+          <span id="challengeBannerText">Friend Challenge</span>
+        </div>
+        <button type="button" class="challenge-exit-btn" id="exitChallengeBtn">Exit</button>
+      `;
+      dom.hudSection.parentNode.insertBefore(bannerEl, dom.hudSection);
+      const bannerTextEl = document.getElementById("challengeBannerText");
+
+      const compareBoxEl = document.createElement("div");
+      compareBoxEl.className = "challenge-compare-box hidden";
+      dom.summaryCard.insertBefore(compareBoxEl, dom.breakdownList);
+
+      const buttonStack = dom.summaryCard.querySelector(".button-stack");
+      const summaryNameInput = document.createElement("input");
+      summaryNameInput.type = "text";
+      summaryNameInput.maxLength = CHALLENGE_CONFIG.MAX_NAME_LENGTH;
+      summaryNameInput.className = "challenge-name-input";
+      summaryNameInput.placeholder = "Your name for challenge link (optional)";
+      summaryNameInput.setAttribute("aria-label", "Your name for challenge link");
+
+      const challengeBtn = document.createElement("button");
+      challengeBtn.type = "button";
+      challengeBtn.className = "btn-secondary btn-with-icon";
+      challengeBtn.id = "challengeFriendBtn";
+      challengeBtn.innerHTML = `${linkSvgIcon}<span>Challenge a Friend</span>`;
+
+      if (buttonStack) {
+        buttonStack.insertBefore(summaryNameInput, dom.playAgainBtn);
+        buttonStack.insertBefore(challengeBtn, dom.playAgainBtn);
+      }
+
+      const modeModalCard = dom.modeModal.querySelector(".modal-card");
+      const builderSection = document.createElement("div");
+      builderSection.className = "custom-builder-section";
+      builderSection.innerHTML = `
+        <div class="reveal-label">Custom Friend Challenge Link</div>
+        <div class="custom-builder-row">
+          <select id="customChallengeCat" class="challenge-select" aria-label="Challenge category">
+            <option value="All">All Categories (1,120)</option>
+            <option value="Tech">Tech</option>
+            <option value="Cars">Cars</option>
+            <option value="Fashion">Fashion</option>
+            <option value="Companies">Companies</option>
+            <option value="Luxury">Luxury</option>
+            <option value="Everyday">Everyday</option>
+            <option value="Collectibles">Collectibles</option>
+          </select>
+          <select id="customChallengeCount" class="challenge-select" aria-label="Number of items">
+            <option value="3">3 Items</option>
+            <option value="5" selected>5 Items</option>
+            <option value="10">10 Items</option>
+          </select>
+        </div>
+        <input
+          type="text"
+          id="customChallengeName"
+          class="challenge-name-input"
+          maxlength="${CHALLENGE_CONFIG.MAX_NAME_LENGTH}"
+          placeholder="Your name (optional, e.g. Alex)"
+          aria-label="Your name for custom challenge"
+        />
+        <button type="button" class="btn-secondary btn-with-icon" id="createCustomChallengeBtn">
+          ${linkSvgIcon}
+          <span>Create &amp; Copy Challenge Link</span>
+        </button>
+        <input
+          type="text"
+          id="customChallengeLinkOutput"
+          class="custom-link-output hidden"
+          readonly
+          aria-label="Generated challenge link"
+        />
+      `;
+      if (modeModalCard) {
+        modeModalCard.appendChild(builderSection);
+      }
+
+      const modalCatSelect = document.getElementById("customChallengeCat");
+      const modalCountSelect = document.getElementById("customChallengeCount");
+      const modalNameInput = document.getElementById("customChallengeName");
+      const createCustomBtn = document.getElementById("createCustomChallengeBtn");
+      const customLinkOutput = document.getElementById("customChallengeLinkOutput");
+
+      const initialSavedName = getSavedChallengerName();
+      summaryNameInput.value = initialSavedName;
+      if (modalNameInput) modalNameInput.value = initialSavedName;
+
+      /* ----------------------------------------------------------------------
+         5. CHALLENGE GAMEPLAY & HEAD-TO-HEAD SCORE COMPARISON
+         ---------------------------------------------------------------------- */
+      function syncChallengeHud() {
+        if (!challengeState.active) return;
+        const roundNum = Math.min(sessionResults.length + 1, challengeState.items.length);
+        const totalPts = sessionResults.reduce((sum, r) => sum + r.points, 0);
+        dom.dayBadge.textContent = "Challenge";
+        dom.modeStatusText.classList.remove("hidden");
+        dom.modeStatusText.innerHTML = `Challenge: <strong>${roundNum} / ${challengeState.items.length}</strong>`;
+        dom.scorePill.innerHTML = `Score: <span>${totalPts.toLocaleString("en-US")}</span>`;
+      }
+
+      function startFriendChallenge(items, targetScore, challengerName) {
+        challengeState.active = true;
+        challengeState.items = items;
+        challengeState.targetScore = targetScore;
+        challengeState.challengerName = sanitizeName(challengerName);
+
+        activeMode = "practice";
+        sessionResults = [];
+        usedIds.clear();
+        compareBoxEl.classList.add("hidden");
+        bannerEl.classList.remove("hidden");
+
+        const who = challengeState.challengerName
+          ? `${challengeState.challengerName} challenged you`
+          : "Friend Challenge";
+
+        if (CHALLENGE_CONFIG.SHOW_TARGET_SCORE && targetScore !== null && targetScore > 0) {
+          bannerTextEl.textContent = `${who} — Target to Beat: ${targetScore.toLocaleString("en-US")} pts`;
+        } else {
+          bannerTextEl.textContent = `${who} — ${items.length} Items`;
+        }
+
+        renderItem(challengeState.items[0]);
+        syncChallengeHud();
+      }
+
+      function exitFriendChallenge(switchToDaily = true) {
+        challengeState.active = false;
+        challengeState.items = [];
+        challengeState.targetScore = null;
+        challengeState.challengerName = "";
+        bannerEl.classList.add("hidden");
+        compareBoxEl.classList.add("hidden");
+
+        const cleanUrl = new URL(window.location.href);
+        cleanUrl.search = "";
+        window.history.replaceState({}, "", cleanUrl.toString());
+
+        if (switchToDaily) {
+          switchMode("daily", "All");
+        }
+      }
+
+      function showChallengeSummary() {
+        renderSummary();
+        const yourScore = sessionResults.reduce((sum, r) => sum + r.points, 0);
+        const maxPossible = challengeState.items.length * CONFIG.MAX_POINTS_PER_ROUND;
+        const opponentLabel = challengeState.challengerName || "Friend";
+
+        dom.summaryDateLabel.textContent = challengeState.challengerName
+          ? `Challenge from ${challengeState.challengerName} Complete`
+          : "Friend Challenge Complete";
+        dom.finalScoreDisplay.innerHTML = `${yourScore.toLocaleString("en-US")} <span>/ ${maxPossible.toLocaleString("en-US")}</span>`;
+        dom.playAgainBtn.textContent = "Rematch Same Items";
+
+        if (challengeState.targetScore !== null && challengeState.targetScore > 0) {
+          const diff = yourScore - challengeState.targetScore;
+          let verdictClass = "tie";
+          let verdictText = challengeState.challengerName
+            ? `Tie Game with ${challengeState.challengerName}`
+            : "Tie Game";
+
+          if (diff > 0) {
+            verdictClass = "win";
+            verdictText = `You Beat ${opponentLabel} by +${diff.toLocaleString("en-US")} pts`;
+          } else if (diff < 0) {
+            verdictClass = "lose";
+            verdictText = `${opponentLabel} Won by +${Math.abs(diff).toLocaleString("en-US")} pts`;
+          }
+
+          compareBoxEl.innerHTML = `
+            <div class="challenge-verdict ${verdictClass}">${verdictText}</div>
+            <div class="challenge-sub">Your Score: <strong>${yourScore.toLocaleString("en-US")}</strong> vs. ${opponentLabel}: <strong>${challengeState.targetScore.toLocaleString("en-US")}</strong></div>
+          `;
+          compareBoxEl.classList.remove("hidden");
+        } else {
+          compareBoxEl.classList.add("hidden");
+        }
+      }
+
+      /* ----------------------------------------------------------------------
+         6. BUTTON CLICK LISTENERS
+         ---------------------------------------------------------------------- */
+      summaryNameInput.addEventListener("input", () => {
+        setSavedChallengerName(summaryNameInput.value);
+      });
+
+      if (modalNameInput) {
+        modalNameInput.addEventListener("input", () => {
+          setSavedChallengerName(modalNameInput.value);
+        });
+      }
+
+      challengeBtn.addEventListener("click", async () => {
+        const cleanName = setSavedChallengerName(summaryNameInput.value);
+        const results = activeMode === "daily" ? dailyState.results : sessionResults;
+        const selected = results.slice(0, CHALLENGE_CONFIG.DEFAULT_ITEMS_COUNT);
+        const itemIds = selected.map((r) => r.id);
+
+        if (itemIds.length < CHALLENGE_CONFIG.DEFAULT_ITEMS_COUNT) {
+          const extra = pickUniqueBaseItems("All", CHALLENGE_CONFIG.DEFAULT_ITEMS_COUNT - itemIds.length);
+          extra.forEach((item) => itemIds.push(item.id));
+        }
+
+        const totalScore = selected.reduce((sum, r) => sum + r.points, 0);
+        const url = buildChallengeUrl({
+          itemIds,
+          targetScore: totalScore,
+          challengerName: cleanName
+        });
+
+        await copyTextToClipboard(url);
+        showToast(cleanName ? `Challenge link copied for ${cleanName}!` : "Challenge link copied!");
+      });
+
+      if (createCustomBtn) {
+        createCustomBtn.addEventListener("click", async () => {
+          const selectedCat = modalCatSelect.value;
+          const itemCount = parseInt(modalCountSelect.value, 10) || 5;
+          const cleanName = setSavedChallengerName(modalNameInput.value);
+
+          const chosenItems = pickUniqueBaseItems(selectedCat, itemCount);
+          const url = buildChallengeUrl({
+            itemIds: chosenItems.map((i) => i.id),
+            targetScore: null,
+            challengerName: cleanName
+          });
+
+          customLinkOutput.value = url;
+          customLinkOutput.classList.remove("hidden");
+          customLinkOutput.select();
+
+          await copyTextToClipboard(url);
+          showToast(`Copied ${itemCount}-item ${selectedCat} challenge link!`);
+        });
+      }
+
+      document.getElementById("exitChallengeBtn").addEventListener("click", () => {
+        exitFriendChallenge(true);
+      });
+
+      const revealObserver = new MutationObserver(() => {
+        if (!challengeState.active) return;
+        syncChallengeHud();
+        if (!dom.revealPhase.classList.contains("hidden")) {
+          if (sessionResults.length >= challengeState.items.length) {
+            dom.nextRoundBtn.textContent = "See Challenge Results";
+          } else {
+            dom.nextRoundBtn.textContent = `Next Item (${sessionResults.length + 1}/${challengeState.items.length})`;
+          }
+        }
+      });
+      revealObserver.observe(dom.revealPhase, { attributes: true, attributeFilter: ["class"] });
+
+      dom.nextRoundBtn.addEventListener("click", (e) => {
+        if (!challengeState.active) return;
+        e.stopImmediatePropagation();
+
+        if (sessionResults.length >= challengeState.items.length) {
+          sound.playComplete();
+          showChallengeSummary();
+        } else {
+          renderItem(challengeState.items[sessionResults.length]);
+          syncChallengeHud();
+        }
+      }, true);
+
+      dom.playAgainBtn.addEventListener("click", (e) => {
+        if (!challengeState.active) return;
+        e.stopImmediatePropagation();
+        startFriendChallenge(challengeState.items, challengeState.targetScore, challengeState.challengerName);
+      }, true);
+
+      dom.applyModeBtn.addEventListener("click", () => {
+        if (challengeState.active) {
+          exitFriendChallenge(false);
+        }
+      }, true);
+
+      /* ----------------------------------------------------------------------
+         7. CHECK URL ON PAGE LOAD FOR AN INCOMING FRIEND CHALLENGE
+         ---------------------------------------------------------------------- */
+      const urlParams = new URLSearchParams(window.location.search);
+      const encodedIds = urlParams.get("c");
+      if (encodedIds) {
+        const matchedItems = encodedIds
+          .split(",")
+          .map((id) => ITEMS_CATALOG.find((item) => item.id === id.trim()))
+          .filter(Boolean);
+
+        if (matchedItems.length > 0) {
+          const rawScore = urlParams.get("s");
+          const parsedScore = rawScore !== null && rawScore !== "" && !isNaN(Number(rawScore))
+            ? Number(rawScore)
+            : null;
+          const incomingName = urlParams.get("n") || "";
+          startFriendChallenge(matchedItems, parsedScore, incomingName);
+        }
+      }
+    })();
+  </script>
 </body>
 </html>
