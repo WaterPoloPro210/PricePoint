@@ -4220,5 +4220,266 @@
       }
     })();
   </script>
+  <!-- ========================================================================
+       MINI ADD-ON TO THE ADD-ON:
+       Upgrades the Share Button into ONE Combined Message with Score Grids
+       Paste this directly above </body> (right below your existing add-on)
+       ======================================================================== -->
+  <script>
+    (function initPricePointShareUpgrade() {
+      // Safety guard: stops the upgrade from running twice
+      if (window.__pricePointShareUpgradeLoaded) return;
+      window.__pricePointShareUpgradeLoaded = true;
+
+      /* ----------------------------------------------------------------------
+         1. ADJUSTABLE PARAMETERS (Edit these cutoffs or true/false anytime)
+         ---------------------------------------------------------------------- */
+      const SHARE_UPGRADE_CONFIG = {
+        ITEMS_PER_CHALLENGE: 5,            // Number of items shared in each challenge link
+        COUNTER_CHALLENGE_NEW_ITEMS: true, // true = reply link gives 5 fresh items; false = same items
+        GREEN_THRESHOLD: 0.75,             // 75%+ of max round points = 🟩
+        YELLOW_THRESHOLD: 0.35,            // 35%–74% of max round points = 🟨 (below 35% = 🟥)
+        MAX_NAME_LENGTH: 20,
+        NAME_STORAGE_KEY: "pricepoint_challenger_name_v1"
+      };
+
+      /* ----------------------------------------------------------------------
+         2. READ INCOMING CHALLENGE DATA FROM URL ON PAGE LOAD
+         ---------------------------------------------------------------------- */
+      const startupParams = new URLSearchParams(window.location.search);
+      const incomingChallenge = {
+        active: Boolean(startupParams.get("c")),
+        itemIds: (startupParams.get("c") || "").split(",").map((s) => s.trim()).filter(Boolean),
+        theirScore: startupParams.get("s") ? Number(startupParams.get("s")) : null,
+        theirName: (startupParams.get("n") || "").replace(/[<>]/g, "").trim().slice(0, SHARE_UPGRADE_CONFIG.MAX_NAME_LENGTH),
+        theirGridCode: (startupParams.get("g") || "").trim()
+      };
+
+      /* ----------------------------------------------------------------------
+         3. HELPER FUNCTIONS: GRID ENCODING, SINGLE MESSAGE & CLIPBOARD COPY
+         ---------------------------------------------------------------------- */
+      function cleanPlayerName(raw) {
+        return String(raw || "")
+          .replace(/[<>]/g, "")
+          .trim()
+          .slice(0, SHARE_UPGRADE_CONFIG.MAX_NAME_LENGTH);
+      }
+
+      function encodeResultsToGridCode(resultsList) {
+        const maxPerRound = (typeof CONFIG !== "undefined" && CONFIG.MAX_POINTS_PER_ROUND)
+          ? CONFIG.MAX_POINTS_PER_ROUND
+          : 1000;
+
+        return (resultsList || [])
+          .map((entry) => {
+            const ratio = (Number(entry.points) || 0) / maxPerRound;
+            if (ratio >= SHARE_UPGRADE_CONFIG.GREEN_THRESHOLD) return "G";
+            if (ratio >= SHARE_UPGRADE_CONFIG.YELLOW_THRESHOLD) return "Y";
+            return "R";
+          })
+          .join("");
+      }
+
+      function decodeGridCodeToSquares(code) {
+        return String(code || "")
+          .toUpperCase()
+          .split("")
+          .map((letter) => {
+            if (letter === "G") return "🟩";
+            if (letter === "Y") return "🟨";
+            if (letter === "R") return "🟥";
+            return "";
+          })
+          .join("");
+      }
+
+      function pickFreshChallengeIds(count, excludeIdsSet) {
+        const pool = Array.isArray(ITEMS_CATALOG) ? [...ITEMS_CATALOG] : [];
+        for (let i = pool.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [pool[i], pool[j]] = [pool[j], pool[i]];
+        }
+
+        const chosenIds = [];
+        for (const item of pool) {
+          if (!excludeIdsSet.has(item.id)) {
+            excludeIdsSet.add(item.id);
+            chosenIds.push(item.id);
+            if (chosenIds.length === count) break;
+          }
+        }
+        return chosenIds;
+      }
+
+      function createReplyChallengeUrl({ itemIds, myScore, myName, myGridCode }) {
+        const url = new URL(window.location.href);
+        url.search = "";
+        url.searchParams.set("c", itemIds.join(","));
+
+        if (myScore !== null && myScore > 0) {
+          url.searchParams.set("s", String(myScore));
+        }
+        if (myName) {
+          url.searchParams.set("n", myName);
+        }
+        if (myGridCode) {
+          url.searchParams.set("g", myGridCode);
+        }
+        return url.toString();
+      }
+
+      function formatOneSingleShareMessage({
+        myName,
+        myScore,
+        mySquares,
+        theirName,
+        theirScore,
+        theirSquares,
+        link
+      }) {
+        const meLabel = cleanPlayerName(myName) || "You";
+        const myScoreFormatted = Number(myScore || 0).toLocaleString("en-US");
+        const mySummary = `${meLabel} (${myScoreFormatted})${mySquares ? " " + mySquares : ""}`;
+
+        // When replying after playing a friend's challenge link
+        if (theirScore !== null && !isNaN(theirScore) && theirScore > 0) {
+          const friendLabel = cleanPlayerName(theirName) || "Friend";
+          const theirScoreFormatted = Number(theirScore).toLocaleString("en-US");
+          const theirSummary = `${friendLabel} (${theirScoreFormatted})${theirSquares ? " " + theirSquares : ""}`;
+          const pointDiff = Math.abs(Number(myScore) - Number(theirScore)).toLocaleString("en-US");
+
+          let resultHeadline = "";
+          if (myScore > theirScore) {
+            resultHeadline = `${mySummary} beat ${theirSummary} by ${pointDiff} pts!`;
+          } else if (theirScore > myScore) {
+            resultHeadline = `${theirSummary} beat ${mySummary} by ${pointDiff} pts!`;
+          } else {
+            resultHeadline = `${mySummary} tied with ${theirSummary}!`;
+          }
+
+          return `${resultHeadline}\nPlay back: ${link}`;
+        }
+
+        // When starting a brand-new challenge from a regular round
+        const cleanMe = cleanPlayerName(myName);
+        const startLine = cleanMe
+          ? `${cleanMe} scored ${myScoreFormatted} pts${mySquares ? " " + mySquares : ""} — can you beat it?`
+          : `I scored ${myScoreFormatted} pts${mySquares ? " " + mySquares : ""} on PricePoint — can you beat it?`;
+
+        return `${startLine}\nPlay here: ${link}`;
+      }
+
+      async function writeTextToClipboard(text) {
+        try {
+          await navigator.clipboard.writeText(text);
+          return true;
+        } catch {
+          const box = document.createElement("textarea");
+          box.value = text;
+          document.body.appendChild(box);
+          box.select();
+          const success = document.execCommand("copy");
+          document.body.removeChild(box);
+          return success;
+        }
+      }
+
+      /* ----------------------------------------------------------------------
+         4. HOOK INTO THE EXISTING CHALLENGE BUTTON & SUMMARY SCREEN
+         ---------------------------------------------------------------------- */
+      const challengeBtn = document.getElementById("challengeFriendBtn");
+      const nameInput = dom.summaryCard ? dom.summaryCard.querySelector(".challenge-name-input") : null;
+      const exitBtn = document.getElementById("exitChallengeBtn");
+
+      function updateShareButtonText() {
+        if (!challengeBtn) return;
+        const labelSpan = challengeBtn.querySelector("span");
+        if (labelSpan) {
+          labelSpan.textContent = incomingChallenge.active
+            ? "Share Challenge Result"
+            : "Challenge a Friend";
+        }
+      }
+
+      updateShareButtonText();
+
+      if (exitBtn) {
+        exitBtn.addEventListener("click", () => {
+          incomingChallenge.active = false;
+          updateShareButtonText();
+        });
+      }
+
+      if (dom.applyModeBtn) {
+        dom.applyModeBtn.addEventListener("click", () => {
+          if (incomingChallenge.active) {
+            incomingChallenge.active = false;
+            updateShareButtonText();
+          }
+        });
+      }
+
+      if (challengeBtn) {
+        // Capture-phase listener cleanly replaces the default link-only copy with the full single message
+        challengeBtn.addEventListener("click", async (e) => {
+          e.stopImmediatePropagation();
+
+          const rawInputName = nameInput ? nameInput.value : "";
+          const myName = cleanPlayerName(rawInputName || localStorage.getItem(SHARE_UPGRADE_CONFIG.NAME_STORAGE_KEY) || "");
+          try {
+            localStorage.setItem(SHARE_UPGRADE_CONFIG.NAME_STORAGE_KEY, myName);
+          } catch {}
+
+          const currentResults = incomingChallenge.active
+            ? sessionResults
+            : (activeMode === "daily" ? dailyState.results : sessionResults);
+
+          const roundSlice = currentResults.slice(0, SHARE_UPGRADE_CONFIG.ITEMS_PER_CHALLENGE);
+          const myTotalScore = roundSlice.reduce((sum, r) => sum + (Number(r.points) || 0), 0);
+          const myGridCode = encodeResultsToGridCode(roundSlice);
+          const mySquares = decodeGridCodeToSquares(myGridCode);
+
+          let nextIds = [];
+          if (incomingChallenge.active && SHARE_UPGRADE_CONFIG.COUNTER_CHALLENGE_NEW_ITEMS) {
+            const playedSet = new Set(incomingChallenge.itemIds);
+            nextIds = pickFreshChallengeIds(SHARE_UPGRADE_CONFIG.ITEMS_PER_CHALLENGE, playedSet);
+          } else {
+            nextIds = roundSlice.map((r) => r.id);
+            if (nextIds.length < SHARE_UPGRADE_CONFIG.ITEMS_PER_CHALLENGE) {
+              const usedSet = new Set(nextIds);
+              const filler = pickFreshChallengeIds(SHARE_UPGRADE_CONFIG.ITEMS_PER_CHALLENGE - nextIds.length, usedSet);
+              nextIds.push(...filler);
+            }
+          }
+
+          const shareUrl = createReplyChallengeUrl({
+            itemIds: nextIds,
+            myScore: myTotalScore,
+            myName,
+            myGridCode
+          });
+
+          const theirSquares = incomingChallenge.active
+            ? decodeGridCodeToSquares(incomingChallenge.theirGridCode)
+            : "";
+
+          const singleCombinedMessage = formatOneSingleShareMessage({
+            myName,
+            myScore: myTotalScore,
+            mySquares,
+            theirName: incomingChallenge.active ? incomingChallenge.theirName : "",
+            theirScore: incomingChallenge.active ? incomingChallenge.theirScore : null,
+            theirSquares,
+            link: shareUrl
+          });
+
+          await writeTextToClipboard(singleCombinedMessage);
+          if (typeof showToast === "function") {
+            showToast("Score grid & challenge link copied!");
+          }
+        }, true);
+      }
+    })();
+  </script>
 </body>
 </html>
