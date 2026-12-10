@@ -3545,5 +3545,680 @@
       }
     })();
   </script>
+  <!-- ========================================================================
+       MASTER SINGLE ADD-ON FOR PRICEPOINT:
+       1. 200 Clean Unique Items (No Years, No Conditions, Consistent Prices)
+       2. Zero-Repeat Item Tracker
+       3. Single "Challenge a Friend" Button + Optional Name
+       4. Copyright & Wikipedia/Wikimedia Photo Attribution Footer
+       Paste this ENTIRE block in ONE place: directly above </body> in index.html
+       ======================================================================== -->
+  <footer id="pricepointLegalFooter" style="max-width: 520px; width: 100%; text-align: center; padding: 12px 16px 24px; color: #64748b; font-size: 0.72rem; line-height: 1.5;">
+    <div>&copy; 2026 PricePoint. All Rights Reserved. Unauthorized copying or redistribution of this source code is prohibited.</div>
+    <div>Item photos retrieved via Wikipedia &amp; Wikimedia Commons APIs. Prices shown are approximate estimates for gameplay.</div>
+  </footer>
+
+  <script>
+    (function initMasterPricePointAddon() {
+      // Safety guard: prevents duplicate UI elements if pasted more than once
+      if (window.__pricePointMasterAddonLoaded) return;
+      window.__pricePointMasterAddonLoaded = true;
+
+      /* ----------------------------------------------------------------------
+         1. ADJUSTABLE PARAMETERS (Edit these numbers or true/false anytime)
+         ---------------------------------------------------------------------- */
+      const ADDON_CONFIG = {
+        PREVENT_REPEATS: true,        // true = never repeat an item until all 200 are played
+        CHALLENGE_ITEMS_COUNT: 5,     // Number of items included in a Friend Challenge link
+        SHOW_TARGET_SCORE: true,      // true = show your score in your friend's top banner
+        MAX_NAME_LENGTH: 20,          // Max letters allowed in the optional challenger name box
+        NAME_STORAGE_KEY: "pricepoint_challenger_name_v1",
+        PLAYED_IDS_STORAGE: "pricepoint_played_unique_ids_v2"
+      };
+
+      const challengeState = {
+        active: false,
+        items: [],
+        targetScore: null,
+        challengerName: ""
+      };
+
+      /* ----------------------------------------------------------------------
+         2. 60 EXTRA CLEAN UNIQUE ITEMS (140 BASE + 60 NEW = 200 UNIQUE ITEMS)
+         ---------------------------------------------------------------------- */
+      const EXTRA_CLEAN_ITEMS = [
+        // Tech (9)
+        { id: "u-tech-1", name: "Sony PlayStation 5", cat: "Tech", price: 499, wikiTitle: "PlayStation 5", wikiAlt: "PlayStation 5 console" },
+        { id: "u-tech-2", name: "Nintendo Switch OLED", cat: "Tech", price: 350, wikiTitle: "Nintendo Switch", wikiAlt: "Nintendo Switch OLED" },
+        { id: "u-tech-3", name: "Apple Vision Pro", cat: "Tech", price: 3499, wikiTitle: "Apple Vision Pro", wikiAlt: "Apple Vision Pro headset" },
+        { id: "u-tech-4", name: "Steam Deck", cat: "Tech", price: 399, wikiTitle: "Steam Deck", wikiAlt: "Valve Steam Deck" },
+        { id: "u-tech-5", name: "DJI Mavic 3 Pro Drone", cat: "Tech", price: 2199, wikiTitle: "DJI Mavic", wikiAlt: "DJI Mavic drone" },
+        { id: "u-tech-6", name: "Amazon Kindle Paperwhite", cat: "Tech", price: 150, wikiTitle: "Amazon Kindle", wikiAlt: "Kindle Paperwhite" },
+        { id: "u-tech-7", name: "GoPro Hero Action Camera", cat: "Tech", price: 399, wikiTitle: "GoPro", wikiAlt: "GoPro Hero camera" },
+        { id: "u-tech-8", name: "Sonos Arc Soundbar", cat: "Tech", price: 899, wikiTitle: "Sonos", wikiAlt: "Sonos soundbar" },
+        { id: "u-tech-9", name: "Raspberry Pi Single-Board Computer", cat: "Tech", price: 80, wikiTitle: "Raspberry Pi", wikiAlt: "Raspberry Pi computer" },
+
+        // Cars (9)
+        { id: "u-car-1", name: "Tesla Cybertruck", cat: "Cars", price: 81990, wikiTitle: "Tesla Cybertruck", wikiAlt: "Tesla Cybertruck" },
+        { id: "u-car-2", name: "Porsche 911 GT3", cat: "Cars", price: 222500, wikiTitle: "Porsche 911 GT3", wikiAlt: "Porsche 911 GT3" },
+        { id: "u-car-3", name: "Ford Mustang GT", cat: "Cars", price: 42000, wikiTitle: "Ford Mustang", wikiAlt: "Ford Mustang GT" },
+        { id: "u-car-4", name: "Toyota Prius", cat: "Cars", price: 28000, wikiTitle: "Toyota Prius", wikiAlt: "Toyota Prius" },
+        { id: "u-car-5", name: "Jeep Wrangler Rubicon", cat: "Cars", price: 46000, wikiTitle: "Jeep Wrangler", wikiAlt: "Jeep Wrangler" },
+        { id: "u-car-6", name: "Lamborghini Aventador", cat: "Cars", price: 507000, wikiTitle: "Lamborghini Aventador", wikiAlt: "Lamborghini Aventador" },
+        { id: "u-car-7", name: "Honda Civic Type R", cat: "Cars", price: 44795, wikiTitle: "Honda Civic Type R", wikiAlt: "Honda Civic Type R" },
+        { id: "u-car-8", name: "Rivian R1T Pickup", cat: "Cars", price: 69900, wikiTitle: "Rivian R1T", wikiAlt: "Rivian R1T" },
+        { id: "u-car-9", name: "Mazda MX-5 Miata", cat: "Cars", price: 28985, wikiTitle: "Mazda MX-5", wikiAlt: "Mazda MX-5 Miata" },
+
+        // Fashion (8)
+        { id: "u-fash-1", name: "Nike Air Force 1 Sneakers", cat: "Fashion", price: 115, wikiTitle: "Air Force (shoe)", wikiAlt: "Nike Air Force 1" },
+        { id: "u-fash-2", name: "Birkenstock Boston Clogs", cat: "Fashion", price: 160, wikiTitle: "Birkenstock", wikiAlt: "Birkenstock sandals" },
+        { id: "u-fash-3", name: "Ray-Ban Wayfarer Sunglasses", cat: "Fashion", price: 180, wikiTitle: "Ray-Ban Wayfarer", wikiAlt: "Ray-Ban Wayfarer" },
+        { id: "u-fash-4", name: "Canada Goose Expedition Parka", cat: "Fashion", price: 1495, wikiTitle: "Canada Goose (clothing)", wikiAlt: "Canada Goose parka" },
+        { id: "u-fash-5", name: "Levi's 501 Original Jeans", cat: "Fashion", price: 80, wikiTitle: "Levi Strauss & Co.", wikiAlt: "Levi's 501 jeans" },
+        { id: "u-fash-6", name: "Converse Chuck Taylor All-Stars", cat: "Fashion", price: 65, wikiTitle: "Chuck Taylor All-Stars", wikiAlt: "Converse Chuck Taylor" },
+        { id: "u-fash-7", name: "Dr. Martens 1460 Boots", cat: "Fashion", price: 170, wikiTitle: "Dr. Martens", wikiAlt: "Dr. Martens boots" },
+        { id: "u-fash-8", name: "Burberry Trench Coat", cat: "Fashion", price: 2590, wikiTitle: "Trench coat", wikiAlt: "Burberry trench coat" },
+
+        // Companies (8)
+        { id: "u-comp-1", name: "Netflix", cat: "Companies", price: 380000000000, wikiTitle: "Netflix", wikiAlt: "Netflix headquarters" },
+        { id: "u-comp-2", name: "Spotify", cat: "Companies", price: 95000000000, wikiTitle: "Spotify", wikiAlt: "Spotify" },
+        { id: "u-comp-3", name: "Airbnb", cat: "Companies", price: 85000000000, wikiTitle: "Airbnb", wikiAlt: "Airbnb" },
+        { id: "u-comp-4", name: "Nintendo", cat: "Companies", price: 68000000000, wikiTitle: "Nintendo", wikiAlt: "Nintendo headquarters" },
+        { id: "u-comp-5", name: "Uber", cat: "Companies", price: 150000000000, wikiTitle: "Uber", wikiAlt: "Uber" },
+        { id: "u-comp-6", name: "Costco Wholesale", cat: "Companies", price: 410000000000, wikiTitle: "Costco", wikiAlt: "Costco warehouse" },
+        { id: "u-comp-7", name: "The Lego Group", cat: "Companies", price: 15000000000, wikiTitle: "The Lego Group", wikiAlt: "Lego" },
+        { id: "u-comp-8", name: "Ferrari", cat: "Companies", price: 82000000000, wikiTitle: "Ferrari", wikiAlt: "Ferrari headquarters" },
+
+        // Luxury (9)
+        { id: "u-lux-1", name: "Rolex Submariner Watch", cat: "Luxury", price: 10250, wikiTitle: "Rolex Submariner", wikiAlt: "Rolex Submariner watch" },
+        { id: "u-lux-2", name: "Hermes Birkin Bag", cat: "Luxury", price: 12000, wikiTitle: "Birkin bag", wikiAlt: "Hermes Birkin bag" },
+        { id: "u-lux-3", name: "Cartier Love Bracelet", cat: "Luxury", price: 7350, wikiTitle: "Love bracelet", wikiAlt: "Cartier Love bracelet" },
+        { id: "u-lux-4", name: "Omega Speedmaster Moonwatch", cat: "Luxury", price: 7000, wikiTitle: "Omega Speedmaster", wikiAlt: "Omega Speedmaster" },
+        { id: "u-lux-5", name: "Steinway Concert Grand Piano", cat: "Luxury", price: 210000, wikiTitle: "Steinway & Sons", wikiAlt: "Steinway grand piano" },
+        { id: "u-lux-6", name: "Patek Philippe Nautilus Watch", cat: "Luxury", price: 35000, wikiTitle: "Patek Philippe Nautilus", wikiAlt: "Patek Philippe watch" },
+        { id: "u-lux-7", name: "Louis Vuitton Keepall Duffel", cat: "Luxury", price: 2570, wikiTitle: "Louis Vuitton", wikiAlt: "Louis Vuitton bag" },
+        { id: "u-lux-8", name: "Tiffany Solitaire Diamond Ring", cat: "Luxury", price: 14500, wikiTitle: "Tiffany & Co.", wikiAlt: "Diamond engagement ring" },
+        { id: "u-lux-9", name: "Leica M11 Rangefinder Camera", cat: "Luxury", price: 8995, wikiTitle: "Leica M11", wikiAlt: "Leica M camera" },
+
+        // Everyday (9)
+        { id: "u-day-1", name: "KitchenAid Artisan Stand Mixer", cat: "Everyday", price: 450, wikiTitle: "KitchenAid", wikiAlt: "KitchenAid stand mixer" },
+        { id: "u-day-2", name: "Dyson V15 Detect Vacuum", cat: "Everyday", price: 750, wikiTitle: "Dyson (company)", wikiAlt: "Dyson cordless vacuum" },
+        { id: "u-day-3", name: "Yeti Tundra 45 Cooler", cat: "Everyday", price: 300, wikiTitle: "Yeti Holdings", wikiAlt: "Cooler box" },
+        { id: "u-day-4", name: "Stanley Quencher Tumbler", cat: "Everyday", price: 45, wikiTitle: "Stanley (drinkware)", wikiAlt: "Insulated tumbler" },
+        { id: "u-day-5", name: "Breville Barista Espresso Machine", cat: "Everyday", price: 750, wikiTitle: "Breville", wikiAlt: "Espresso machine" },
+        { id: "u-day-6", name: "Le Creuset Dutch Oven", cat: "Everyday", price: 420, wikiTitle: "Le Creuset", wikiAlt: "Dutch oven" },
+        { id: "u-day-7", name: "Weber Spirit Gas Grill", cat: "Everyday", price: 600, wikiTitle: "Weber Inc.", wikiAlt: "Gas barbecue grill" },
+        { id: "u-day-8", name: "Herman Miller Aeron Office Chair", cat: "Everyday", price: 1800, wikiTitle: "Aeron chair", wikiAlt: "Herman Miller Aeron chair" },
+        { id: "u-day-9", name: "Vitamix 5200 Blender", cat: "Everyday", price: 480, wikiTitle: "Vitamix", wikiAlt: "Vitamix blender" },
+
+        // Collectibles (8)
+        { id: "u-col-1", name: "First Edition Charizard Pokemon Card", cat: "Collectibles", price: 350000, wikiTitle: "Charizard", wikiAlt: "Pokemon Trading Card Game" },
+        { id: "u-col-2", name: "Action Comics No. 1", cat: "Collectibles", price: 6000000, wikiTitle: "Action Comics 1", wikiAlt: "Action Comics No. 1" },
+        { id: "u-col-3", name: "Honus Wagner T206 Baseball Card", cat: "Collectibles", price: 6600000, wikiTitle: "T206 Honus Wagner", wikiAlt: "Honus Wagner baseball card" },
+        { id: "u-col-4", name: "Inverted Jenny Postage Stamp", cat: "Collectibles", price: 2000000, wikiTitle: "Inverted Jenny", wikiAlt: "Inverted Jenny stamp" },
+        { id: "u-col-5", name: "Original Apple-1 Computer", cat: "Collectibles", price: 400000, wikiTitle: "Apple-1", wikiAlt: "Apple-1 computer" },
+        { id: "u-col-6", name: "Lego Millennium Falcon Collector Set", cat: "Collectibles", price: 850, wikiTitle: "Lego Star Wars", wikiAlt: "Millennium Falcon Lego" },
+        { id: "u-col-7", name: "1933 Double Eagle Gold Coin", cat: "Collectibles", price: 18900000, wikiTitle: "1933 double eagle", wikiAlt: "1933 Double Eagle coin" },
+        { id: "u-col-8", name: "The Beatles White Album First Pressing", cat: "Collectibles", price: 35000, wikiTitle: "The Beatles (album)", wikiAlt: "The Beatles White Album" }
+      ];
+
+      /* ----------------------------------------------------------------------
+         3. COLLAPSE VARIANTS INTO ~200 CLEAN SINGLE ITEMS (NO YEARS/CONDITIONS)
+         ---------------------------------------------------------------------- */
+      const legacyIdToCanonical = new Map();
+
+      function cleanItemTitle(rawName) {
+        // Strip trailing parenthetical modifiers like (2022), (Mint), (Used), (256GB), etc.
+        return String(rawName || "")
+          .replace(/\s*\([^)]*\)\s*$/g, "")
+          .replace(/\s+-\s+(Mint|Used|New|Refurbished|Sealed|Vintage|Restored|Base|Pro|Max|Edition).*$/i, "")
+          .trim();
+      }
+
+      if (Array.isArray(ITEMS_CATALOG) && ITEMS_CATALOG.length > 0) {
+        const groupedByBase = new Map();
+
+        ITEMS_CATALOG.forEach((item) => {
+          const key = item.baseKey || cleanItemTitle(item.name);
+          if (!groupedByBase.has(key)) {
+            groupedByBase.set(key, []);
+          }
+          groupedByBase.get(key).push(item);
+        });
+
+        const deduplicatedBaseItems = [];
+        let baseIdx = 1;
+
+        groupedByBase.forEach((variants, key) => {
+          // Pick median price across variants so the single item has one steady cost
+          const sortedPrices = variants.map((v) => v.price).sort((a, b) => a - b);
+          const canonicalPrice = sortedPrices[Math.floor(sortedPrices.length / 2)];
+          const first = variants[0];
+
+          const canonicalItem = {
+            ...first,
+            id: `base-${baseIdx++}`,
+            baseKey: key,
+            name: cleanItemTitle(first.name),
+            price: canonicalPrice
+          };
+
+          // Clear any confusing condition/year subtitle fields if present
+          if ("condition" in canonicalItem) delete canonicalItem.condition;
+          if ("year" in canonicalItem) delete canonicalItem.year;
+          if ("variant" in canonicalItem) delete canonicalItem.variant;
+          if ("subtitle" in canonicalItem) canonicalItem.subtitle = canonicalItem.cat;
+
+          variants.forEach((v) => {
+            legacyIdToCanonical.set(v.id, canonicalItem);
+          });
+          legacyIdToCanonical.set(canonicalItem.id, canonicalItem);
+
+          deduplicatedBaseItems.push(canonicalItem);
+        });
+
+        // Append the 60 extra clean unique items (avoiding any name collisions)
+        const existingNames = new Set(deduplicatedBaseItems.map((i) => i.name.toLowerCase()));
+        const formattedExtras = EXTRA_CLEAN_ITEMS
+          .filter((extra) => !existingNames.has(extra.name.toLowerCase()))
+          .map((extra) => {
+            const fullExtra = {
+              ...extra,
+              baseKey: extra.id,
+              subtitle: extra.cat
+            };
+            legacyIdToCanonical.set(fullExtra.id, fullExtra);
+            return fullExtra;
+          });
+
+        // Replace ITEMS_CATALOG contents in place with the ~200 clean unique items
+        ITEMS_CATALOG.length = 0;
+        ITEMS_CATALOG.push(...deduplicatedBaseItems, ...formattedExtras);
+      }
+
+      /* ----------------------------------------------------------------------
+         4. ZERO-REPEAT ITEM ENGINE (TRACKS ALL PLAYED IDs IN LOCALSTORAGE)
+         ---------------------------------------------------------------------- */
+      function loadPlayedIds() {
+        try {
+          const raw = localStorage.getItem(ADDON_CONFIG.PLAYED_IDS_STORAGE);
+          const parsed = raw ? JSON.parse(raw) : [];
+          return new Set(Array.isArray(parsed) ? parsed : []);
+        } catch {
+          return new Set();
+        }
+      }
+
+      const playedUniqueIds = loadPlayedIds();
+
+      function savePlayedIds() {
+        try {
+          localStorage.setItem(
+            ADDON_CONFIG.PLAYED_IDS_STORAGE,
+            JSON.stringify(Array.from(playedUniqueIds))
+          );
+        } catch {}
+      }
+
+      if (ADDON_CONFIG.PREVENT_REPEATS && typeof renderItem === "function") {
+        const originalRenderItem = renderItem;
+
+        const noRepeatRenderItem = function (item) {
+          let chosen = item;
+
+          if (chosen && activeMode !== "daily" && !challengeState.active) {
+            const currentCat = (typeof activeCategory !== "undefined" && activeCategory !== "All")
+              ? activeCategory
+              : null;
+
+            const categoryPool = currentCat
+              ? ITEMS_CATALOG.filter((entry) => entry.cat === currentCat)
+              : ITEMS_CATALOG;
+
+            let unplayedPool = categoryPool.filter((entry) => !playedUniqueIds.has(entry.id));
+
+            // Reset cycle only after every unique item in this category has been played
+            if (unplayedPool.length === 0 && categoryPool.length > 0) {
+              categoryPool.forEach((entry) => playedUniqueIds.delete(entry.id));
+              unplayedPool = categoryPool;
+            }
+
+            if (playedUniqueIds.has(chosen.id) && unplayedPool.length > 0) {
+              chosen = unplayedPool[Math.floor(Math.random() * unplayedPool.length)];
+            }
+
+            if (chosen) {
+              playedUniqueIds.add(chosen.id);
+              savePlayedIds();
+            }
+          }
+
+          return originalRenderItem(chosen);
+        };
+
+        try {
+          renderItem = noRepeatRenderItem;
+        } catch {}
+        window.renderItem = noRepeatRenderItem;
+      }
+
+      // Refresh initial screen immediately so the very first item uses the clean 200-item list
+      const initialUrlParams = new URLSearchParams(window.location.search);
+      if (!initialUrlParams.get("c")) {
+        if (activeMode === "daily" && typeof dailyState !== "undefined") {
+          if (Array.isArray(dailyState.results) && dailyState.results.length === 0 && typeof switchMode === "function") {
+            // Re-seed today's Daily 5 from the clean 200-item catalog
+            dailyState.items = [];
+            switchMode("daily", "All");
+          } else if (Array.isArray(dailyState.items)) {
+            dailyState.items = dailyState.items.map((it) => legacyIdToCanonical.get(it.id) || it);
+          }
+        } else if (typeof switchMode === "function") {
+          switchMode(activeMode, typeof activeCategory !== "undefined" ? activeCategory : "All");
+        }
+      }
+
+      /* ----------------------------------------------------------------------
+         5. CLEAN DARK-MODE STYLES FOR THE SINGLE FRIEND CHALLENGE FEATURE
+         ---------------------------------------------------------------------- */
+      const styleEl = document.createElement("style");
+      styleEl.textContent = `
+        .challenge-banner {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 10px;
+          background: rgba(56, 189, 248, 0.12);
+          border: 1px solid rgba(56, 189, 248, 0.4);
+          color: var(--text-primary);
+          padding: 10px 14px;
+          border-radius: var(--radius-md);
+          font-size: 0.84rem;
+          font-weight: 700;
+        }
+        .challenge-banner-left {
+          display: flex;
+          align-items: center;
+          gap: 8px;
+          min-width: 0;
+        }
+        .challenge-banner-left svg {
+          color: var(--accent-primary);
+          flex-shrink: 0;
+        }
+        .challenge-exit-btn {
+          background: var(--bg-surface);
+          border: 1px solid var(--border-subtle);
+          color: var(--text-secondary);
+          font-size: 0.75rem;
+          font-weight: 700;
+          padding: 4px 10px;
+          border-radius: 999px;
+          cursor: pointer;
+          flex-shrink: 0;
+        }
+        .challenge-exit-btn:hover {
+          color: var(--text-primary);
+          border-color: rgba(255, 255, 255, 0.25);
+        }
+        .challenge-compare-box {
+          background: var(--bg-elevated);
+          border: 1px solid var(--border-subtle);
+          border-radius: var(--radius-md);
+          padding: 12px 14px;
+          display: flex;
+          flex-direction: column;
+          gap: 6px;
+          text-align: center;
+        }
+        .challenge-verdict {
+          font-size: 1rem;
+          font-weight: 800;
+          letter-spacing: -0.01em;
+        }
+        .challenge-verdict.win { color: var(--tier-green); }
+        .challenge-verdict.tie { color: var(--tier-yellow); }
+        .challenge-verdict.lose { color: var(--tier-red); }
+        .challenge-sub {
+          font-size: 0.82rem;
+          color: var(--text-secondary);
+          font-variant-numeric: tabular-nums;
+        }
+        .challenge-name-input {
+          width: 100%;
+          background: var(--bg-primary);
+          border: 1px solid var(--border-subtle);
+          border-radius: var(--radius-sm);
+          color: var(--text-primary);
+          padding: 9px 12px;
+          font-size: 0.84rem;
+          font-weight: 600;
+          outline: none;
+          transition: border-color var(--transition-fast);
+        }
+        .challenge-name-input:focus {
+          border-color: var(--accent-primary);
+        }
+        .challenge-name-input::placeholder {
+          color: var(--text-muted);
+          font-weight: 500;
+        }
+        .btn-with-icon {
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          gap: 8px;
+        }
+      `;
+      document.head.appendChild(styleEl);
+
+      /* ----------------------------------------------------------------------
+         6. HELPER FUNCTIONS FOR SINGLE CHALLENGE LINK & CLIPBOARD
+         ---------------------------------------------------------------------- */
+      function sanitizeName(raw) {
+        return String(raw || "")
+          .replace(/[<>]/g, "")
+          .trim()
+          .slice(0, ADDON_CONFIG.MAX_NAME_LENGTH);
+      }
+
+      function getSavedChallengerName() {
+        try {
+          return sanitizeName(localStorage.getItem(ADDON_CONFIG.NAME_STORAGE_KEY) || "");
+        } catch {
+          return "";
+        }
+      }
+
+      function setSavedChallengerName(name) {
+        const clean = sanitizeName(name);
+        try {
+          localStorage.setItem(ADDON_CONFIG.NAME_STORAGE_KEY, clean);
+        } catch {}
+        return clean;
+      }
+
+      function pickUniqueFallbackItems(count, excludeIds) {
+        const shuffled = [...ITEMS_CATALOG];
+        for (let i = shuffled.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+        }
+
+        const picked = [];
+        for (const item of shuffled) {
+          if (!excludeIds.has(item.id)) {
+            excludeIds.add(item.id);
+            picked.push(item);
+            if (picked.length === count) break;
+          }
+        }
+        return picked;
+      }
+
+      function buildChallengeUrl({ itemIds, targetScore = null, challengerName = "" }) {
+        const shareUrl = new URL(window.location.href);
+        shareUrl.search = "";
+        shareUrl.searchParams.set("c", itemIds.join(","));
+
+        if (targetScore !== null && targetScore > 0) {
+          shareUrl.searchParams.set("s", String(targetScore));
+        }
+
+        const cleanName = sanitizeName(challengerName);
+        if (cleanName) {
+          shareUrl.searchParams.set("n", cleanName);
+        }
+
+        return shareUrl.toString();
+      }
+
+      async function copyTextToClipboard(text) {
+        try {
+          await navigator.clipboard.writeText(text);
+          return true;
+        } catch {
+          const temp = document.createElement("textarea");
+          temp.value = text;
+          document.body.appendChild(temp);
+          temp.select();
+          const ok = document.execCommand("copy");
+          document.body.removeChild(temp);
+          return ok;
+        }
+      }
+
+      /* ----------------------------------------------------------------------
+         7. MOUNT ONLY ONE FRIEND CHALLENGE FEATURE ON THE SUMMARY SCREEN
+         ---------------------------------------------------------------------- */
+      const linkSvgIcon = `
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path>
+          <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path>
+        </svg>
+      `;
+
+      const bannerEl = document.createElement("div");
+      bannerEl.className = "challenge-banner hidden";
+      bannerEl.innerHTML = `
+        <div class="challenge-banner-left">
+          ${linkSvgIcon}
+          <span id="challengeBannerText">Friend Challenge</span>
+        </div>
+        <button type="button" class="challenge-exit-btn" id="exitChallengeBtn">Exit</button>
+      `;
+      dom.hudSection.parentNode.insertBefore(bannerEl, dom.hudSection);
+      const bannerTextEl = document.getElementById("challengeBannerText");
+
+      const compareBoxEl = document.createElement("div");
+      compareBoxEl.className = "challenge-compare-box hidden";
+      dom.summaryCard.insertBefore(compareBoxEl, dom.breakdownList);
+
+      const buttonStack = dom.summaryCard.querySelector(".button-stack");
+      const summaryNameInput = document.createElement("input");
+      summaryNameInput.type = "text";
+      summaryNameInput.maxLength = ADDON_CONFIG.MAX_NAME_LENGTH;
+      summaryNameInput.className = "challenge-name-input";
+      summaryNameInput.placeholder = "Your name for challenge link (optional)";
+      summaryNameInput.setAttribute("aria-label", "Your name for challenge link");
+      summaryNameInput.value = getSavedChallengerName();
+
+      const challengeBtn = document.createElement("button");
+      challengeBtn.type = "button";
+      challengeBtn.className = "btn-secondary btn-with-icon";
+      challengeBtn.id = "challengeFriendBtn";
+      challengeBtn.innerHTML = `${linkSvgIcon}<span>Challenge a Friend</span>`;
+
+      if (buttonStack) {
+        buttonStack.insertBefore(summaryNameInput, dom.playAgainBtn);
+        buttonStack.insertBefore(challengeBtn, dom.playAgainBtn);
+      }
+
+      /* ----------------------------------------------------------------------
+         8. CHALLENGE GAMEPLAY & HEAD-TO-HEAD SCORE COMPARISON
+         ---------------------------------------------------------------------- */
+      function syncChallengeHud() {
+        if (!challengeState.active) return;
+        const roundNum = Math.min(sessionResults.length + 1, challengeState.items.length);
+        const totalPts = sessionResults.reduce((sum, r) => sum + r.points, 0);
+        dom.dayBadge.textContent = "Challenge";
+        dom.modeStatusText.classList.remove("hidden");
+        dom.modeStatusText.innerHTML = `Challenge: <strong>${roundNum} / ${challengeState.items.length}</strong>`;
+        dom.scorePill.innerHTML = `Score: <span>${totalPts.toLocaleString("en-US")}</span>`;
+      }
+
+      function startFriendChallenge(items, targetScore, challengerName) {
+        challengeState.active = true;
+        challengeState.items = items;
+        challengeState.targetScore = targetScore;
+        challengeState.challengerName = sanitizeName(challengerName);
+
+        activeMode = "practice";
+        sessionResults = [];
+        usedIds.clear();
+        compareBoxEl.classList.add("hidden");
+        bannerEl.classList.remove("hidden");
+
+        const who = challengeState.challengerName
+          ? `${challengeState.challengerName} challenged you`
+          : "Friend Challenge";
+
+        if (ADDON_CONFIG.SHOW_TARGET_SCORE && targetScore !== null && targetScore > 0) {
+          bannerTextEl.textContent = `${who} — Target to Beat: ${targetScore.toLocaleString("en-US")} pts`;
+        } else {
+          bannerTextEl.textContent = `${who} — ${items.length} Items`;
+        }
+
+        renderItem(challengeState.items[0]);
+        syncChallengeHud();
+      }
+
+      function exitFriendChallenge(switchToDaily = true) {
+        challengeState.active = false;
+        challengeState.items = [];
+        challengeState.targetScore = null;
+        challengeState.challengerName = "";
+        bannerEl.classList.add("hidden");
+        compareBoxEl.classList.add("hidden");
+
+        const cleanUrl = new URL(window.location.href);
+        cleanUrl.search = "";
+        window.history.replaceState({}, "", cleanUrl.toString());
+
+        if (switchToDaily) {
+          switchMode("daily", "All");
+        }
+      }
+
+      function showChallengeSummary() {
+        renderSummary();
+        const yourScore = sessionResults.reduce((sum, r) => sum + r.points, 0);
+        const maxPossible = challengeState.items.length * CONFIG.MAX_POINTS_PER_ROUND;
+        const opponentLabel = challengeState.challengerName || "Friend";
+
+        dom.summaryDateLabel.textContent = challengeState.challengerName
+          ? `Challenge from ${challengeState.challengerName} Complete`
+          : "Friend Challenge Complete";
+        dom.finalScoreDisplay.innerHTML = `${yourScore.toLocaleString("en-US")} <span>/ ${maxPossible.toLocaleString("en-US")}</span>`;
+        dom.playAgainBtn.textContent = "Rematch Same Items";
+
+        if (challengeState.targetScore !== null && challengeState.targetScore > 0) {
+          const diff = yourScore - challengeState.targetScore;
+          let verdictClass = "tie";
+          let verdictText = challengeState.challengerName
+            ? `Tie Game with ${challengeState.challengerName}`
+            : "Tie Game";
+
+          if (diff > 0) {
+            verdictClass = "win";
+            verdictText = `You Beat ${opponentLabel} by +${diff.toLocaleString("en-US")} pts`;
+          } else if (diff < 0) {
+            verdictClass = "lose";
+            verdictText = `${opponentLabel} Won by +${Math.abs(diff).toLocaleString("en-US")} pts`;
+          }
+
+          compareBoxEl.innerHTML = `
+            <div class="challenge-verdict ${verdictClass}">${verdictText}</div>
+            <div class="challenge-sub">Your Score: <strong>${yourScore.toLocaleString("en-US")}</strong> vs. ${opponentLabel}: <strong>${challengeState.targetScore.toLocaleString("en-US")}</strong></div>
+          `;
+          compareBoxEl.classList.remove("hidden");
+        } else {
+          compareBoxEl.classList.add("hidden");
+        }
+      }
+
+      summaryNameInput.addEventListener("input", () => {
+        setSavedChallengerName(summaryNameInput.value);
+      });
+
+      challengeBtn.addEventListener("click", async () => {
+        const cleanName = setSavedChallengerName(summaryNameInput.value);
+        const results = activeMode === "daily" ? dailyState.results : sessionResults;
+        const selected = results.slice(0, ADDON_CONFIG.CHALLENGE_ITEMS_COUNT);
+        const itemIds = selected.map((r) => r.id);
+
+        if (itemIds.length < ADDON_CONFIG.CHALLENGE_ITEMS_COUNT) {
+          const usedSet = new Set(itemIds);
+          const extra = pickUniqueFallbackItems(ADDON_CONFIG.CHALLENGE_ITEMS_COUNT - itemIds.length, usedSet);
+          extra.forEach((item) => itemIds.push(item.id));
+        }
+
+        const totalScore = selected.reduce((sum, r) => sum + r.points, 0);
+        const url = buildChallengeUrl({
+          itemIds,
+          targetScore: totalScore,
+          challengerName: cleanName
+        });
+
+        await copyTextToClipboard(url);
+        showToast(cleanName ? `Challenge link copied for ${cleanName}!` : "Challenge link copied!");
+      });
+
+      document.getElementById("exitChallengeBtn").addEventListener("click", () => {
+        exitFriendChallenge(true);
+      });
+
+      const revealObserver = new MutationObserver(() => {
+        if (!challengeState.active) return;
+        syncChallengeHud();
+        if (!dom.revealPhase.classList.contains("hidden")) {
+          if (sessionResults.length >= challengeState.items.length) {
+            dom.nextRoundBtn.textContent = "See Challenge Results";
+          } else {
+            dom.nextRoundBtn.textContent = `Next Item (${sessionResults.length + 1}/${challengeState.items.length})`;
+          }
+        }
+      });
+      revealObserver.observe(dom.revealPhase, { attributes: true, attributeFilter: ["class"] });
+
+      dom.nextRoundBtn.addEventListener("click", (e) => {
+        if (!challengeState.active) return;
+        e.stopImmediatePropagation();
+
+        if (sessionResults.length >= challengeState.items.length) {
+          sound.playComplete();
+          showChallengeSummary();
+        } else {
+          renderItem(challengeState.items[sessionResults.length]);
+          syncChallengeHud();
+        }
+      }, true);
+
+      dom.playAgainBtn.addEventListener("click", (e) => {
+        if (!challengeState.active) return;
+        e.stopImmediatePropagation();
+        startFriendChallenge(challengeState.items, challengeState.targetScore, challengeState.challengerName);
+      }, true);
+
+      dom.applyModeBtn.addEventListener("click", () => {
+        if (challengeState.active) {
+          exitFriendChallenge(false);
+        }
+      }, true);
+
+      /* ----------------------------------------------------------------------
+         9. DETECT INCOMING CHALLENGE URL ON PAGE LOAD
+         ---------------------------------------------------------------------- */
+      const encodedIds = initialUrlParams.get("c");
+      if (encodedIds) {
+        const matchedItems = encodedIds
+          .split(",")
+          .map((id) => {
+            const cleanId = id.trim();
+            return ITEMS_CATALOG.find((item) => item.id === cleanId) || legacyIdToCanonical.get(cleanId);
+          })
+          .filter(Boolean);
+
+        if (matchedItems.length > 0) {
+          const rawScore = initialUrlParams.get("s");
+          const parsedScore = rawScore !== null && rawScore !== "" && !isNaN(Number(rawScore))
+            ? Number(rawScore)
+            : null;
+          const incomingName = initialUrlParams.get("n") || "";
+          startFriendChallenge(matchedItems, parsedScore, incomingName);
+        }
+      }
+    })();
+  </script>
 </body>
 </html>
