@@ -11230,5 +11230,263 @@ const RTDB_URL = "https://pricepoint-game-default-rtdb.firebaseio.com/";
   }, true);
 })();
 </script>
+  <script>
+(function fixNavProfileAndCosmetics() {
+  const COSMETICS_KEY = "pp_cosmetics_v1";
+
+  const THEME_PALETTES = {
+    "classic blue":   { accent: "#38bdf8", glow: "rgba(56, 189, 248, 0.28)" },
+    "emerald":        { accent: "#10b981", glow: "rgba(16, 185, 129, 0.28)" },
+    "sunset coral":   { accent: "#fb7185", glow: "rgba(251, 113, 133, 0.28)" },
+    "royal":          { accent: "#a855f7", glow: "rgba(168, 85, 247, 0.30)" },
+    "cyber mag":      { accent: "#ec4899", glow: "rgba(236, 72, 153, 0.28)" },
+    "24k gold":       { accent: "#f59e0b", glow: "rgba(245, 158, 11, 0.30)" },
+    "arctic cy":      { accent: "#22d3ee", glow: "rgba(34, 211, 238, 0.28)" },
+    "obsidia":        { accent: "#94a3b8", glow: "rgba(148, 163, 184, 0.28)" }
+  };
+
+  const RING_STYLES = {
+    "standard": { border: "rgba(255, 255, 255, 0.28)", glow: "none" },
+    "emerald":  { border: "#10b981", glow: "0 0 16px rgba(16, 185, 129, 0.55)" },
+    "gold":     { border: "#f59e0b", glow: "0 0 18px rgba(245, 158, 11, 0.6)" },
+    "royal":    { border: "#a855f7", glow: "0 0 18px rgba(168, 85, 247, 0.6)" },
+    "cyber":    { border: "#ec4899", glow: "0 0 18px rgba(236, 72, 153, 0.6)" }
+  };
+
+  function loadCosmetics() {
+    try {
+      return Object.assign(
+        { theme: "emerald", title: "Luxury Broker", ring: "emerald" },
+        JSON.parse(localStorage.getItem(COSMETICS_KEY) || "{}")
+      );
+    } catch {
+      return { theme: "emerald", title: "Luxury Broker", ring: "emerald" };
+    }
+  }
+
+  function saveCosmetics(data) {
+    try {
+      localStorage.setItem(COSMETICS_KEY, JSON.stringify(data));
+    } catch {}
+  }
+
+  /* 1. STOP BOTTOM TABS FROM OPENING NEW SAFARI TABS */
+  function lockBottomNavInPlace() {
+    const tabNames = ["home", "play", "social", "ranks", "profile"];
+    document.querySelectorAll("nav a, nav button, [data-tab]").forEach((el) => {
+      const txt = (el.textContent || "").trim().toLowerCase();
+      const tab = (el.dataset.tab || txt).toLowerCase();
+      if (!tabNames.includes(tab)) return;
+
+      el.removeAttribute("target");
+      if (el.tagName === "A") {
+        el.setAttribute("href", "javascript:void(0)");
+      }
+    });
+  }
+
+  document.addEventListener("click", (e) => {
+    const navEl = e.target.closest("nav a, nav button, [data-tab]");
+    if (!navEl) return;
+    const txt = (navEl.textContent || "").trim().toLowerCase();
+    const tab = (navEl.dataset.tab || txt).toLowerCase();
+    const viewMap = {
+      home: "ppViewHome",
+      play: "ppViewPlay",
+      social: "ppViewSocial",
+      ranks: "ppViewRanks",
+      profile: "ppViewProfile"
+    };
+    if (!viewMap[tab]) return;
+
+    if (navEl.tagName === "A" || navEl.hasAttribute("target")) {
+      e.preventDefault();
+    }
+    navEl.removeAttribute("target");
+
+    /* Switch active view in-page if needed */
+    const targetView = document.getElementById(viewMap[tab]);
+    if (targetView) {
+      Object.values(viewMap).forEach((id) => {
+        const v = document.getElementById(id);
+        if (v) v.style.display = id === viewMap[tab] ? "" : "none";
+      });
+    }
+    setTimeout(rebuildProfileCard, 25);
+  }, true);
+
+  /* 2. FIX PROFILE CIRCULAR AVATAR & CLIPPED LEVEL/TITLE */
+  function rebuildProfileCard() {
+    const profileView = document.getElementById("ppViewProfile");
+    if (!profileView) return;
+
+    const cos = loadCosmetics();
+    let st = {};
+    try { st = JSON.parse(localStorage.getItem("pp_social_state_v1") || "{}"); } catch {}
+    const uname = (st.username || st.name || "WaterPoloPro210").trim();
+    const initial = (uname[0] || "W").toUpperCase();
+
+    /* Find the top Profile card by locating the "XP to LVL" text */
+    const xpMeta = Array.from(profileView.querySelectorAll("*")).find(
+      (el) => el.children.length === 0 && /XP to LVL/i.test(el.textContent)
+    );
+    if (!xpMeta) return;
+
+    let card = xpMeta.parentElement;
+    while (card && card.parentElement !== profileView && !card.querySelector("[class*='stat'], [style*='grid']")) {
+      card = card.parentElement;
+    }
+    if (!card) return;
+    card.classList.add("pp-fixed-profile-card");
+
+    /* Find the Level line inside the top card */
+    const lvlLine = Array.from(card.querySelectorAll("*")).find(
+      (el) => el.children.length === 0 && /^Level\s+\d+/i.test(el.textContent.trim())
+    );
+    const titleBadge = lvlLine ? lvlLine.nextElementSibling : null;
+    if (titleBadge && cos.title) {
+      titleBadge.textContent = cos.title;
+      titleBadge.style.color = "var(--accent, #10b981)";
+    }
+
+    /* Build or update the clean Flex Header Row with Circular Avatar */
+    let heroRow = card.querySelector(".pp-profile-hero-row");
+    if (!heroRow && lvlLine) {
+      const namePill = Array.from(card.querySelectorAll("*")).find(
+        (el) => el.children.length === 0 && el.textContent.trim() === uname
+      );
+      const oldHeaderBlock = lvlLine.parentElement;
+
+      heroRow = document.createElement("div");
+      heroRow.className = "pp-profile-hero-row";
+
+      const avatar = document.createElement("div");
+      avatar.className = "pp-profile-avatar-circle";
+      avatar.textContent = initial;
+
+      const infoCol = document.createElement("div");
+      infoCol.className = "pp-profile-hero-info";
+
+      if (namePill) {
+        const pillWrap = namePill.parentElement !== oldHeaderBlock ? namePill.parentElement : namePill;
+        infoCol.appendChild(pillWrap);
+      }
+      infoCol.appendChild(lvlLine);
+      if (titleBadge) infoCol.appendChild(titleBadge);
+
+      heroRow.appendChild(avatar);
+      heroRow.appendChild(infoCol);
+
+      if (oldHeaderBlock && oldHeaderBlock !== card) {
+        oldHeaderBlock.replaceWith(heroRow);
+      } else {
+        card.prepend(heroRow);
+      }
+    }
+
+    const avatarEl = card.querySelector(".pp-profile-avatar-circle");
+    if (avatarEl) avatarEl.textContent = initial;
+  }
+
+  /* 3. APPLY & HANDLE COSMETICS (THEMES, TITLES, AVATAR RINGS) */
+  function applyCosmeticsToPage() {
+    const cos = loadCosmetics();
+    const root = document.documentElement;
+
+    const paletteKey = Object.keys(THEME_PALETTES).find((k) => cos.theme.toLowerCase().includes(k)) || "emerald";
+    const pal = THEME_PALETTES[paletteKey];
+    root.style.setProperty("--accent", pal.accent);
+    root.style.setProperty("--accent-glow", pal.glow);
+    root.style.setProperty("--pp-accent", pal.accent);
+
+    const ringKey = Object.keys(RING_STYLES).find((k) => cos.ring.toLowerCase().includes(k)) || "emerald";
+    const rng = RING_STYLES[ringKey];
+    root.style.setProperty("--pp-ring-border", rng.border);
+    root.style.setProperty("--pp-ring-glow", rng.glow);
+
+    /* Sync "Use" vs "Equipped" pills inside Profile */
+    const profileView = document.getElementById("ppViewProfile");
+    if (!profileView) return;
+
+    profileView.querySelectorAll("button").forEach((btn) => {
+      const raw = (btn.textContent || "").trim();
+      if (!/(Use|Equipped)$/i.test(raw)) return;
+
+      const itemName = raw.replace(/\s*(Use|Equipped)\s*$/i, "").trim();
+      const lower = itemName.toLowerCase();
+
+      /* Determine which section this button belongs to */
+      let section = "theme";
+      let p = btn.parentElement;
+      while (p && p !== profileView) {
+        const heading = p.querySelector("h2, h3, div");
+        const hTxt = heading ? heading.textContent.toLowerCase() : "";
+        if (hTxt.includes("avatar ring")) { section = "ring"; break; }
+        if (hTxt.includes("player title")) { section = "title"; break; }
+        if (hTxt.includes("accent theme")) { section = "theme"; break; }
+        p = p.parentElement;
+      }
+
+      const isEquipped =
+        (section === "theme" && cos.theme.toLowerCase().includes(lower)) ||
+        (section === "title" && cos.title.toLowerCase().includes(lower)) ||
+        (section === "ring" && cos.ring.toLowerCase().includes(lower));
+
+      const statusSpan = Array.from(btn.querySelectorAll("span, div")).find(
+        (el) => el.children.length === 0 && /^(Use|Equipped)$/i.test(el.textContent.trim())
+      );
+      if (statusSpan) {
+        statusSpan.textContent = isEquipped ? "Equipped" : "Use";
+      }
+
+      if (isEquipped) {
+        btn.style.background = pal.accent;
+        btn.style.borderColor = pal.accent;
+        btn.style.color = "#052016";
+      } else {
+        btn.style.background = "";
+        btn.style.borderColor = "";
+        btn.style.color = "";
+      }
+    });
+
+    rebuildProfileCard();
+  }
+
+  document.addEventListener("click", (e) => {
+    const profileView = document.getElementById("ppViewProfile");
+    if (!profileView || !profileView.contains(e.target)) return;
+
+    const btn = e.target.closest("button");
+    if (!btn) return;
+    const raw = (btn.textContent || "").trim();
+    if (!/(Use|Equipped)$/i.test(raw)) return;
+
+    e.stopImmediatePropagation();
+    const itemName = raw.replace(/\s*(Use|Equipped)\s*$/i, "").trim();
+    const cos = loadCosmetics();
+
+    let section = "theme";
+    let p = btn.parentElement;
+    while (p && p !== profileView) {
+      const txt = p.textContent.toLowerCase();
+      if (txt.includes("unlockable avatar rings") && !txt.includes("unlockable player titles")) { section = "ring"; break; }
+      if (txt.includes("unlockable player titles") && !txt.includes("unlockable accent themes")) { section = "title"; break; }
+      if (txt.includes("unlockable accent themes") && !txt.includes("unlockable player titles")) { section = "theme"; break; }
+      p = p.parentElement;
+    }
+
+    if (section === "theme") cos.theme = itemName;
+    else if (section === "title") cos.title = itemName;
+    else if (section === "ring") cos.ring = itemName;
+
+    saveCosmetics(cos);
+    applyCosmeticsToPage();
+  }, true);
+
+  lockBottomNavInPlace();
+  applyCosmeticsToPage();
+})();
+</script>
 </body>
 </html>
