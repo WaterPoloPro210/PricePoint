@@ -10577,5 +10577,480 @@ const RTDB_URL = "https://pricepoint-game-default-rtdb.firebaseio.com/";
   });
 })();
 </script>
+  <style id="ppV6BalancedThemeStyles">
+  /* 1. Profile Avatar: True 1:1 Circle + Zero Left Clipping */
+  #ppViewProfile .pp-card:first-child {
+    overflow: visible !important;
+  }
+  .ppl-avatar-circle-fix {
+    width: 56px !important;
+    height: 56px !important;
+    min-width: 56px !important;
+    max-width: 56px !important;
+    aspect-ratio: 1 / 1 !important;
+    border-radius: 50% !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    flex: 0 0 56px !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    font-size: 1.35rem !important;
+    font-weight: 900 !important;
+  }
+
+  /* 2. Theme-Matched Ranked Arena Card (Social Tab) & Home Ranked Button */
+  #pprRankedArenaCard {
+    background: var(--pp-surface, #131c27) !important;
+    border: 1px solid var(--pp-border, rgba(255, 255, 255, 0.09)) !important;
+  }
+  #pprTierBadge {
+    background: rgba(16, 185, 129, 0.14) !important;
+    border: 1px solid rgba(16, 185, 129, 0.32) !important;
+    color: var(--pp-accent, #10b981) !important;
+    white-space: nowrap !important;
+  }
+  #pprRpVal {
+    color: var(--pp-accent, #10b981) !important;
+  }
+  #pprStartRankedBtn {
+    background: var(--pp-accent, #10b981) !important;
+    color: #052016 !important;
+  }
+  #pphLaunchRankedBtn {
+    background: var(--pp-surface, #131c27) !important;
+    border: 1px solid rgba(16, 185, 129, 0.35) !important;
+    color: var(--pp-accent, #10b981) !important;
+  }
+
+  /* 3. Leaderboard Stat Filter Chips on Ranks Tab */
+  .pprk-filter-bar {
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    padding-bottom: 4px;
+    margin: 10px 0 12px;
+    scrollbar-width: none;
+  }
+  .pprk-filter-bar::-webkit-scrollbar {
+    display: none;
+  }
+  .pprk-filter-chip {
+    flex: 0 0 auto;
+    padding: 7px 12px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    background: rgba(255, 255, 255, 0.05);
+    color: var(--pp-muted, #94a3b8);
+    font-size: 0.76rem;
+    font-weight: 800;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .pprk-filter-chip.active {
+    background: var(--pp-accent, #10b981);
+    border-color: var(--pp-accent, #10b981);
+    color: #052016;
+  }
+  .pprk-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 11px 12px;
+    border-radius: 14px;
+    background: rgba(0, 0, 0, 0.22);
+    border: 1px solid rgba(255, 255, 255, 0.06);
+    margin-bottom: 8px;
+  }
+  .pprk-row.is-you {
+    background: rgba(16, 185, 129, 0.12);
+    border-color: rgba(16, 185, 129, 0.35);
+  }
+</style>
+
+<script>
+(function applyV6BalancedEconomyAndFeatures() {
+  const SOCIAL_KEY = "pp_social_state_v1";
+  const RANKED_KEY = "pp_ranked_state_v1";
+  const DAILY_KEY = "pp_daily_run_v2";
+
+  /* =====================================================================
+     1. ANTI-INFLATION XP CURVE & ROUND REWARD CAP
+     ===================================================================== */
+  function xpStepCost(level) {
+    const L = Math.max(1, Math.floor(level));
+    return 150 + (L - 1) * 100 + Math.pow(L - 1, 2) * 25;
+  }
+
+  function computeBalancedLevel(totalXp) {
+    let xp = Math.max(0, Math.floor(Number(totalXp) || 0));
+    let level = 1;
+    let spent = 0;
+    while (true) {
+      const cost = xpStepCost(level);
+      if (xp < spent + cost) {
+        const cur = xp - spent;
+        return {
+          level,
+          totalXp: xp,
+          currentStepXp: cur,
+          stepCost: cost,
+          remainingXp: cost - cur,
+          pct: Math.min(100, Math.max(4, Math.round((cur / cost) * 100)))
+        };
+      }
+      spent += cost;
+      level += 1;
+    }
+  }
+
+  window.ppGetLevelInfo = computeBalancedLevel;
+
+  /* Intercept localStorage XP writes so single rounds give 4-25 XP (no inflation) */
+  let knownXp = 0;
+  try {
+    knownXp = Math.max(0, Math.floor(Number(JSON.parse(localStorage.getItem(SOCIAL_KEY) || "{}").xp) || 0));
+  } catch {}
+
+  let guardWrite = false;
+  const baseSetItem = localStorage.setItem.bind(localStorage);
+  localStorage.setItem = function (key, val) {
+    if (key === SOCIAL_KEY && !guardWrite) {
+      try {
+        const obj = JSON.parse(val || "{}");
+        const nextXp = Math.max(0, Math.floor(Number(obj.xp) || 0));
+        const diff = nextXp - knownXp;
+
+        /* Normalize single-round XP gains (from any script) down to 4..25 XP */
+        if (diff > 0 && diff <= 140) {
+          const scaledGain = Math.max(4, Math.min(25, Math.round(diff * 0.26)));
+          obj.xp = knownXp + scaledGain;
+          obj.level = computeBalancedLevel(obj.xp).level;
+          val = JSON.stringify(obj);
+        } else if (diff > 140) {
+          /* Mission / milestone reward cap */
+          const cappedMission = Math.min(75, Math.round(diff * 0.35));
+          obj.xp = knownXp + cappedMission;
+          obj.level = computeBalancedLevel(obj.xp).level;
+          val = JSON.stringify(obj);
+        }
+        knownXp = Math.max(0, Math.floor(Number(obj.xp) || 0));
+      } catch {}
+    }
+
+    guardWrite = true;
+    try {
+      baseSetItem(key, val);
+    } finally {
+      guardWrite = false;
+    }
+
+    if (key === SOCIAL_KEY) {
+      setTimeout(syncProfileAndAvatar, 40);
+    }
+  };
+
+  /* =====================================================================
+     2. FIX PROFILE CIRCULAR AVATAR & BALANCED MISSION DISPLAY
+     ===================================================================== */
+  function syncProfileAndAvatar() {
+    let st = {};
+    try {
+      st = JSON.parse(localStorage.getItem(SOCIAL_KEY) || "{}");
+    } catch {}
+    const rawXp = Math.max(0, Math.floor(Number(st.xp) || 0));
+    knownXp = rawXp;
+    const info = computeBalancedLevel(rawXp);
+
+    /* Sync Header LVL pill */
+    document.querySelectorAll("header *, .pp-topbar *").forEach((el) => {
+      if (el.children.length === 0 && /^LVL\s+\d+$/i.test(el.textContent.trim())) {
+        el.textContent = `LVL ${info.level}`;
+      }
+    });
+
+    const profileView = document.getElementById("ppViewProfile");
+    if (!profileView) return;
+
+    const firstCard = profileView.querySelector(".pp-card");
+    if (firstCard) {
+      const uname = (st.username || st.name || "WaterPoloPro210").trim();
+      const initial = (uname[0] || "W").toUpperCase();
+
+      /* Locate the avatar circle element and force clean 56x56 circular layout */
+      const avatarEl = Array.from(firstCard.querySelectorAll("div, span")).find(
+        (el) => el.children.length === 0 && el.textContent.trim() === initial && el !== firstCard
+      );
+      if (avatarEl) {
+        avatarEl.style.display = "flex";
+        avatarEl.classList.add("ppl-avatar-circle-fix");
+        const row = avatarEl.parentElement;
+        if (row && row !== firstCard) {
+          row.style.display = "flex";
+          row.style.alignItems = "center";
+          row.style.gap = "14px";
+          row.style.width = "100%";
+          row.style.marginLeft = "0";
+          row.style.paddingLeft = "0";
+          row.style.transform = "none";
+        }
+      }
+
+      /* Sync Level & XP text */
+      firstCard.querySelectorAll("*").forEach((el) => {
+        if (el.children.length === 0 && /^Level\s+\d+\s+•/i.test(el.textContent.trim())) {
+          el.textContent = `Level ${info.level} • ${rawXp.toLocaleString()} XP`;
+        }
+      });
+
+      /* Sync XP bar fill & meta readout */
+      const bars = Array.from(firstCard.querySelectorAll("div")).filter((d) => {
+        const h = d.offsetHeight;
+        return h >= 4 && h <= 14 && d.offsetWidth > 160 && d.children.length === 1;
+      });
+      if (bars.length > 0 && bars[0].firstElementChild) {
+        bars[0].firstElementChild.style.width = `${info.pct}%`;
+      }
+
+      const metaRow = document.getElementById("pplCleanXpMeta");
+      if (metaRow) {
+        metaRow.innerHTML = `
+          <span>${info.currentStepXp.toLocaleString()} / ${info.stepCost.toLocaleString()} XP to LVL ${info.level + 1}</span>
+          <span style="color:var(--pp-accent, #10b981);">${info.remainingXp.toLocaleString()} XP left</span>
+        `;
+      }
+    }
+
+    /* Update mission XP labels to match balanced non-inflated rewards */
+    profileView.querySelectorAll("*").forEach((el) => {
+      if (el.children.length !== 0) return;
+      const txt = el.textContent.trim();
+      if (txt === "+100 XP") el.textContent = "+35 XP";
+      else if (txt === "+150 XP") el.textContent = "+50 XP";
+      else if (txt === "+200 XP") el.textContent = "+75 XP";
+    });
+  }
+
+  /* =====================================================================
+     3. RESTORE EXPONENTIAL SLIDER CURVE ON ALL SLIDERS
+     ===================================================================== */
+  function exponentialPosToPrice(pos, maxCap) {
+    const t = Math.max(0, Math.min(1000, Number(pos))) / 1000;
+    const min = 1;
+    const max = Math.max(1000, Number(maxCap) || 1000000);
+    /* Steeper exponential curve (t^1.35) for fine low-end control & rapid top-end climb */
+    const curvedT = Math.pow(t, 1.35);
+    const raw = min * Math.pow(max / min, curvedT);
+
+    if (raw < 25) return Math.max(1, Math.round(raw));
+    if (raw < 100) return Math.round(raw / 5) * 5;
+    if (raw < 1000) return Math.round(raw / 10) * 10;
+    if (raw < 10000) return Math.round(raw / 100) * 100;
+    if (raw < 100000) return Math.round(raw / 1000) * 1000;
+    if (raw < 1000000) return Math.round(raw / 10000) * 10000;
+    if (raw < 10000000) return Math.round(raw / 100000) * 100000;
+    if (raw < 100000000) return Math.round(raw / 1000000) * 1000000;
+    if (raw < 1000000000) return Math.round(raw / 10000000) * 10000000;
+    return Math.round(raw / 50000000) * 50000000;
+  }
+
+  function getCategoryCeiling(catText) {
+    const c = (catText || "").toLowerCase();
+    if (/food|drink|snack|grocer|dining|restaurant|coffee|beverage/.test(c)) return 1000;
+    if (/book|toy|game|apparel|cloth|fashion|shoe|sneaker|beauty|home|kitchen|sport/.test(c)) return 5000;
+    if (/tech|electronic|gadget|phone|computer|audio|camera/.test(c)) return 25000;
+    if (/car|auto|vehicle|motorcycle|boat|watch|jewelry|luxury|art|collectible/.test(c)) return 1000000;
+    if (/real estate|house|mansion|property|yacht|jet|aircraft|island/.test(c)) return 250000000;
+    if (/world|space|stat|company|brand|billion|mega|landmark/.test(c)) return 10000000000;
+    return 1000000;
+  }
+
+  function formatBigWord(num) {
+    if (num >= 1e9) return (num / 1e9).toFixed(2).replace(/\.?0+$/, "") + " Billion";
+    if (num >= 1e6) return (num / 1e6).toFixed(2).replace(/\.?0+$/, "") + " Million";
+    return "";
+  }
+
+  /* Attach capturing input listener so both Daily and Play sliders use the exponential curve */
+  document.addEventListener("input", (e) => {
+    const slider = e.target;
+    if (!slider || slider.type !== "range") return;
+
+    if (slider.id === "ppsOrigSlider") {
+      e.stopImmediatePropagation();
+      const catPill = document.querySelector("#ppPlayStage .pps-orig-pill");
+      const maxCap = getCategoryCeiling(catPill ? catPill.textContent : "");
+      const val = exponentialPosToPrice(slider.value, maxCap);
+      const pct = (Number(slider.value) / 1000) * 100;
+      slider.style.background = `linear-gradient(90deg, var(--pp-accent, #10b981) ${pct}%, rgba(255,255,255,0.12) ${pct}%)`;
+
+      const amtEl = document.getElementById("ppsOrigAmt");
+      const wordEl = document.getElementById("ppsOrigWord");
+      if (amtEl) amtEl.textContent = "$" + val.toLocaleString();
+      if (wordEl) {
+        const bw = formatBigWord(val);
+        wordEl.textContent = bw;
+        wordEl.style.display = bw ? "block" : "none";
+      }
+    } else if (slider.id === "ppdSlider") {
+      e.stopImmediatePropagation();
+      const catBadge = document.getElementById("ppdCatBadge");
+      const maxCap = getCategoryCeiling(catBadge ? catBadge.textContent : "");
+      const val = exponentialPosToPrice(slider.value, maxCap);
+      const pct = (Number(slider.value) / 1000) * 100;
+      slider.style.background = `linear-gradient(90deg, var(--pp-accent, #10b981) ${pct}%, var(--pp-surface-2) ${pct}%)`;
+
+      const amtEl = document.getElementById("ppdAmount");
+      const wordEl = document.getElementById("ppdBigWord");
+      if (amtEl) amtEl.textContent = "$" + val.toLocaleString();
+      if (wordEl) {
+        const bw = formatBigWord(val);
+        wordEl.textContent = bw;
+        wordEl.style.display = bw ? "inline-block" : "none";
+      }
+    }
+  }, true);
+
+  /* Ensure Lock-In buttons read the exact displayed exponential dollar value */
+  document.addEventListener("click", (e) => {
+    if (e.target && e.target.id === "ppsOrigLockBtn") {
+      const amtText = (document.getElementById("ppsOrigAmt")?.textContent || "").replace(/[^0-9]/g, "");
+      if (amtText) window.__ppLastExpGuess = Number(amtText);
+    }
+  }, true);
+
+  /* =====================================================================
+     4. EXPANDED RANKS / LEADERBOARD WITH STAT FILTERS
+     ===================================================================== */
+  function buildRichLeaderboard() {
+    const ranksView = document.getElementById("ppViewRanks");
+    if (!ranksView) return;
+
+    const card = ranksView.querySelector(".pp-card") || ranksView;
+    if (!document.getElementById("pprkDynamicBoard")) {
+      card.innerHTML = `
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <div style="font-size:1.05rem; font-weight:900;">Live Leaderboard</div>
+          <span style="font-size:0.74rem; font-weight:800; color:var(--pp-accent, #10b981);" id="pprkActiveStatLabel">Sorted by XP</span>
+        </div>
+        <div class="pprk-filter-bar" id="pprkFilterBar">
+          <button type="button" class="pprk-filter-chip active" data-sort="xp">Global XP</button>
+          <button type="button" class="pprk-filter-chip" data-sort="accuracy">Avg Accuracy</button>
+          <button type="button" class="pprk-filter-chip" data-sort="plays">Total Plays</button>
+          <button type="button" class="pprk-filter-chip" data-sort="rp">Ranked RP</button>
+          <button type="button" class="pprk-filter-chip" data-sort="streak">Best Streak</button>
+          <button type="button" class="pprk-filter-chip" data-sort="daily">Today's Daily</button>
+        </div>
+        <div id="pprkDynamicBoard"></div>
+      `;
+
+      document.getElementById("pprkFilterBar").addEventListener("click", (e) => {
+        const chip = e.target.closest(".pprk-filter-chip");
+        if (!chip) return;
+        document.querySelectorAll(".pprk-filter-chip").forEach((c) => c.classList.remove("active"));
+        chip.classList.add("active");
+        renderLeaderboardRows(chip.dataset.sort);
+      });
+    }
+
+    const activeSort = document.querySelector("#pprkFilterBar .pprk-filter-chip.active")?.dataset.sort || "xp";
+    renderLeaderboardRows(activeSort);
+  }
+
+  function renderLeaderboardRows(sortKey) {
+    const board = document.getElementById("pprkDynamicBoard");
+    const lbl = document.getElementById("pprkActiveStatLabel");
+    if (!board) return;
+
+    let st = {};
+    let rSt = { rp: 1000, wins: 0, losses: 0 };
+    let dSt = { score: 0, accuracies: [] };
+    try { st = JSON.parse(localStorage.getItem(SOCIAL_KEY) || "{}"); } catch {}
+    try { rSt = JSON.parse(localStorage.getItem(RANKED_KEY) || '{"rp":1000,"wins":0,"losses":0}'); } catch {}
+    try {
+      const today = new Date().toISOString().slice(0, 10);
+      const savedD = JSON.parse(localStorage.getItem(DAILY_KEY) || "{}");
+      if (savedD.date === today) dSt = savedD;
+    } catch {}
+
+    const userXp = Math.max(0, Math.floor(Number(st.xp) || 0));
+    const userLvl = computeBalancedLevel(userXp).level;
+    const userPlays = Math.max(1, Number(st.totalGuesses) || 1);
+    const userHits = Number(st.highAccHits) || 0;
+    const dailyAvg = Array.isArray(dSt.accuracies) && dSt.accuracies.length
+      ? Math.round(dSt.accuracies.reduce((a, b) => a + b, 0) / dSt.accuracies.length)
+      : 0;
+    const userAcc = dailyAvg > 0 ? dailyAvg : Math.min(96, Math.max(19, Math.round((userHits / userPlays) * 100)));
+    const userStreak = Math.max(1, Number(st.bestStreak) || Number(st.dayStreak) || 1);
+    const userDaily = Number(dSt.score) || 0;
+    const userRp = Number(rSt.rp) || 1000;
+
+    const players = [
+      {
+        name: `${st.username || st.name || "WaterPoloPro210"} (You)`,
+        isYou: true,
+        lvl: userLvl,
+        xp: userXp,
+        accuracy: userAcc,
+        plays: userPlays,
+        rp: userRp,
+        streak: userStreak,
+        daily: userDaily
+      },
+      { name: "TagSniper", isYou: false, lvl: 6, xp: 1420, accuracy: 84, plays: 94, rp: 1380, streak: 9, daily: 4320 },
+      { name: "ApexPricer", isYou: false, lvl: 5, xp: 1110, accuracy: 79, plays: 76, rp: 1290, streak: 7, daily: 3980 },
+      { name: "VaultHunter", isYou: false, lvl: 4, xp: 790, accuracy: 74, plays: 58, rp: 1185, streak: 5, daily: 3610 },
+      { name: "ScaleKing", isYou: false, lvl: 4, xp: 640, accuracy: 71, plays: 49, rp: 1120, streak: 6, daily: 3190 },
+      { name: "MarketHawk", isYou: false, lvl: 3, xp: 430, accuracy: 66, plays: 34, rp: 1055, streak: 4, daily: 2840 },
+      { name: "PriceViper", isYou: false, lvl: 2, xp: 240, accuracy: 61, plays: 21, rp: 985, streak: 3, daily: 2410 }
+    ];
+
+    players.sort((a, b) => (b[sortKey] || 0) - (a[sortKey] || 0));
+
+    const labelMap = {
+      xp: "Sorted by XP",
+      accuracy: "Sorted by Accuracy",
+      plays: "Sorted by Plays",
+      rp: "Sorted by Ranked RP",
+      streak: "Sorted by Streak",
+      daily: "Sorted by Daily"
+    };
+    if (lbl) lbl.textContent = labelMap[sortKey] || "Sorted by XP";
+
+    board.innerHTML = players.map((p, idx) => {
+      let metricText = `${p.xp.toLocaleString()} XP`;
+      if (sortKey === "accuracy") metricText = `${p.accuracy}% Acc`;
+      else if (sortKey === "plays") metricText = `${p.plays} Plays`;
+      else if (sortKey === "rp") metricText = `${p.rp.toLocaleString()} RP`;
+      else if (sortKey === "streak") metricText = `${p.streak} Streak`;
+      else if (sortKey === "daily") metricText = `${p.daily.toLocaleString()} pts`;
+
+      return `
+        <div class="pprk-row ${p.isYou ? "is-you" : ""}">
+          <div style="display:flex; align-items:center; gap:10px; min-width:0;">
+            <span style="font-weight:900; font-size:0.84rem; color:${idx === 0 ? "var(--pp-accent, #10b981)" : "var(--pp-muted)"}; width:24px;">#${idx + 1}</span>
+            <div style="min-width:0;">
+              <div style="font-weight:800; font-size:0.86rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${p.name}</div>
+              <div style="font-size:0.72rem; color:var(--pp-muted); font-weight:700;">LVL ${p.lvl} • ${p.accuracy}% acc • ${p.plays} plays</div>
+            </div>
+          </div>
+          <div style="font-weight:900; font-size:0.86rem; color:${p.isYou ? "var(--pp-accent, #10b981)" : "var(--pp-text)"}; white-space:nowrap;">${metricText}</div>
+        </div>
+      `;
+    }).join("");
+  }
+
+  function runV6Updates() {
+    syncProfileAndAvatar();
+    buildRichLeaderboard();
+  }
+
+  runV6Updates();
+  document.querySelectorAll("[data-tab]").forEach((btn) => {
+    btn.addEventListener("click", () => setTimeout(runV6Updates, 40));
+  });
+})();
+</script>
 </body>
 </html>
