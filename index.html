@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>PricePoint — Ranked & Casual Value Guessing</title>
+  <link rel="stylesheet" href="styles.css?v=2">
   <style>
     /* =========================================================================
        1. THEME VARIABLES & COSMETIC PRO PASS THEMES
@@ -11050,6 +11051,183 @@ const RTDB_URL = "https://pricepoint-game-default-rtdb.firebaseio.com/";
   document.querySelectorAll("[data-tab]").forEach((btn) => {
     btn.addEventListener("click", () => setTimeout(runV6Updates, 40));
   });
+})();
+</script>
+  <script>
+(function initPricePointShareSheet() {
+  if (document.getElementById("ppshBackdrop")) return;
+
+  const backdrop = document.createElement("div");
+  backdrop.id = "ppshBackdrop";
+  backdrop.className = "ppsh-backdrop";
+  backdrop.innerHTML = `
+    <div class="ppsh-sheet" role="dialog" aria-modal="true">
+      <div class="ppsh-handle"></div>
+      <div class="ppsh-top-bar">
+        <span class="ppsh-heading">Share Challenge</span>
+        <button type="button" class="ppsh-close-btn" id="ppshCloseBtn" aria-label="Close">✕</button>
+      </div>
+
+      <div class="ppsh-preview-card">
+        <div class="ppsh-preview-badge">⚡</div>
+        <div class="ppsh-preview-text">
+          <div class="ppsh-preview-title" id="ppshPreviewTitle">PricePoint Challenge</div>
+          <div class="ppsh-preview-sub" id="ppshPreviewSub">polopro210.github.io</div>
+        </div>
+      </div>
+
+      <div class="ppsh-actions-row">
+        <button type="button" class="ppsh-action-item" id="ppshNativeBtn">
+          <div class="ppsh-circle-icon ios-share">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/>
+              <polyline points="16 6 12 2 8 6"/>
+              <line x1="12" y1="2" x2="12" y2="15"/>
+            </svg>
+          </div>
+          <span class="ppsh-action-label">Share to...</span>
+        </button>
+
+        <button type="button" class="ppsh-action-item" id="ppshSmsBtn">
+          <div class="ppsh-circle-icon imessage">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M12 3C6.48 3 2 6.92 2 11.75c0 2.75 1.46 5.2 3.75 6.8-.18 1.32-.77 2.52-1.58 3.32-.22.22-.07.6.24.56 1.85-.23 3.63-.95 4.86-1.76.88.21 1.8.33 2.73.33 5.52 0 10-3.92 10-8.75S17.52 3 12 3z"/>
+            </svg>
+          </div>
+          <span class="ppsh-action-label">Messages</span>
+        </button>
+
+        <button type="button" class="ppsh-action-item" id="ppshCopyBtn">
+          <div class="ppsh-circle-icon" id="ppshCopyCircle">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/>
+              <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>
+            </svg>
+          </div>
+          <span class="ppsh-action-label" id="ppshCopyLabel">Copy link</span>
+        </button>
+
+        <button type="button" class="ppsh-action-item" id="ppshWhatsAppBtn">
+          <div class="ppsh-circle-icon">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="18" cy="5" r="3"/>
+              <circle cx="6" cy="12" r="3"/>
+              <circle cx="18" cy="19" r="3"/>
+              <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/>
+              <line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/>
+            </svg>
+          </div>
+          <span class="ppsh-action-label">More Apps</span>
+        </button>
+      </div>
+    </div>
+  `;
+  document.body.appendChild(backdrop);
+
+  let payload = {
+    title: "PricePoint Challenge",
+    subtitle: "5-Round Price Guess",
+    text: "Think you know what things cost? Play my PricePoint challenge:",
+    url: `${window.location.origin}${window.location.pathname}`
+  };
+
+  function openPricePointShareSheet(data) {
+    payload = Object.assign({}, payload, data || {});
+    document.getElementById("ppshPreviewTitle").textContent = payload.title;
+    document.getElementById("ppshPreviewSub").textContent = payload.subtitle || payload.url;
+    document.getElementById("ppshCopyLabel").textContent = "Copy link";
+    backdrop.classList.add("open");
+  }
+
+  window.ppOpenShareSheet = openPricePointShareSheet;
+
+  function closeSheet() {
+    backdrop.classList.remove("open");
+  }
+
+  document.getElementById("ppshCloseBtn").onclick = closeSheet;
+  backdrop.addEventListener("click", (e) => {
+    if (e.target === backdrop) closeSheet();
+  });
+
+  /* 1. Native iPhone Share Sheet (Synchronous call so iOS Safari always opens it) */
+  function triggerNativeShare() {
+    if (navigator.share) {
+      navigator.share({
+        title: payload.title,
+        text: payload.text,
+        url: payload.url
+      }).catch(() => {});
+    } else {
+      document.getElementById("ppshCopyBtn").click();
+    }
+  }
+  document.getElementById("ppshNativeBtn").onclick = triggerNativeShare;
+  document.getElementById("ppshWhatsAppBtn").onclick = triggerNativeShare;
+
+  /* 2. Direct iMessage / SMS Link */
+  document.getElementById("ppshSmsBtn").onclick = () => {
+    const body = encodeURIComponent(`${payload.text} ${payload.url}`);
+    const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+      (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+    window.location.href = isIOS ? `sms:&body=${body}` : `sms:?body=${body}`;
+  };
+
+  /* 3. Copy Link with Instant Confirmation */
+  document.getElementById("ppshCopyBtn").onclick = () => {
+    const lbl = document.getElementById("ppshCopyLabel");
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(payload.url).catch(() => {});
+    } else {
+      const ta = document.createElement("textarea");
+      ta.value = payload.url;
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand("copy"); } catch {}
+      ta.remove();
+    }
+    lbl.textContent = "Copied!";
+    setTimeout(() => { lbl.textContent = "Copy link"; }, 1800);
+  };
+
+  /* Intercept Daily Share & Room Share buttons across the app */
+  document.addEventListener("click", (e) => {
+    const btn = e.target.closest("button");
+    if (!btn) return;
+    const label = (btn.textContent || "").trim();
+    const baseUrl = `${window.location.origin}${window.location.pathname}`;
+
+    if (btn.id === "ppdShareScoreBtn" || /share daily score/i.test(label)) {
+      e.stopImmediatePropagation();
+      e.preventDefault();
+      let scoreText = "Today's 5-Round Challenge";
+      try {
+        const d = JSON.parse(localStorage.getItem("pp_daily_run_v2") || "{}");
+        if (typeof d.score === "number") {
+          scoreText = `${d.score.toLocaleString()} / 5,000 pts`;
+        }
+      } catch {}
+      const prettyDate = new Date().toLocaleDateString("en-US", { month: "long", day: "numeric" });
+      openPricePointShareSheet({
+        title: `Daily Showdown • ${prettyDate}`,
+        subtitle: `${scoreText} • Can you beat my score?`,
+        text: `I scored ${scoreText} on today's PricePoint Daily Showdown (${prettyDate})! Beat my score:`,
+        url: baseUrl
+      });
+    } else if (btn.id === "ppmCopyRoomBtn" || btn.id === "ppmShareFinalBtn") {
+      e.stopImmediatePropagation();
+      e.preventDefault();
+      const pillUrl = document.querySelector("#ppmRaceMount .ppm-link-pill")?.textContent?.trim() || baseUrl;
+      openPricePointShareSheet({
+        title: "PricePoint 5-Round Room Invite",
+        subtitle: pillUrl,
+        text: "Join my PricePoint 5-item race — same exact 5 items:",
+        url: pillUrl
+      });
+    }
+  }, true);
 })();
 </script>
 </body>
