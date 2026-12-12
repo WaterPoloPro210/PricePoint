@@ -2876,5 +2876,1307 @@
   syncVsCategoryGrid();
 })();
 </script>
+  <script>
+(function initSocialAppPhase1() {
+  if (document.getElementById("ppSocialShell")) return;
+
+  /* ---------- 1. STYLES (Modern iOS / Instagram Aesthetic, Zero Emojis) ---------- */
+  const style = document.createElement("style");
+  style.textContent = `
+    :root {
+      --pp-bg: #f8fafc;
+      --pp-surface: #ffffff;
+      --pp-surface-2: #f1f5f9;
+      --pp-border: #e2e8f0;
+      --pp-text: #0f172a;
+      --pp-muted: #64748b;
+      --pp-accent: #2563eb;
+      --pp-accent-2: #7c3aed;
+      --pp-green: #10b981;
+      --pp-red: #ef4444;
+      --pp-amber: #f59e0b;
+      --pp-radius: 20px;
+      --pp-shadow: 0 8px 28px rgba(15, 23, 42, 0.06);
+    }
+    body.pp-dark {
+      --pp-bg: #090d16;
+      --pp-surface: #111827;
+      --pp-surface-2: #1e293b;
+      --pp-border: #263244;
+      --pp-text: #f8fafc;
+      --pp-muted: #94a3b8;
+      --pp-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+    }
+    body.pp-theme-emerald { --pp-accent: #059669; --pp-accent-2: #0d9488; }
+    body.pp-theme-sunset { --pp-accent: #e11d48; --pp-accent-2: #ea580c; }
+    body.pp-theme-gold { --pp-accent: #d97706; --pp-accent-2: #b45309; }
+
+    body {
+      padding-bottom: calc(82px + env(safe-area-inset-bottom, 0px)) !important;
+      background: var(--pp-bg);
+    }
+
+    #ppTopBar {
+      position: sticky;
+      top: 0;
+      z-index: 900;
+      background: var(--pp-surface);
+      border-bottom: 1px solid var(--pp-border);
+      backdrop-filter: blur(14px);
+    }
+    .pp-topbar-inner {
+      max-width: 760px;
+      margin: 0 auto;
+      padding: 10px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .pp-brand {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      font-weight: 800;
+      font-size: 1.15rem;
+      letter-spacing: -0.02em;
+      color: var(--pp-text);
+    }
+    .pp-brand-mark {
+      width: 30px;
+      height: 30px;
+      border-radius: 9px;
+      background: linear-gradient(135deg, var(--pp-accent), var(--pp-accent-2));
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .pp-top-pills {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .pp-stat-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 6px 10px;
+      border-radius: 999px;
+      background: var(--pp-surface-2);
+      border: 1px solid var(--pp-border);
+      color: var(--pp-text);
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    #ppSocialShell {
+      max-width: 760px;
+      margin: 0 auto;
+      padding: 14px 14px 24px;
+    }
+    .pp-view { display: none; animation: ppFadeIn 0.22s ease; }
+    .pp-view.active { display: block; }
+    @keyframes ppFadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Daily Challenge Hero Banner */
+    .pp-daily-hero {
+      background: linear-gradient(135deg, var(--pp-accent), var(--pp-accent-2));
+      color: #ffffff;
+      border-radius: var(--pp-radius);
+      padding: 20px;
+      box-shadow: 0 14px 32px rgba(37, 99, 235, 0.24);
+      margin-bottom: 16px;
+      position: relative;
+      overflow: hidden;
+    }
+    .pp-daily-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+    .pp-daily-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(255, 255, 255, 0.18);
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+    .pp-countdown-box {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(15, 23, 42, 0.28);
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-variant-numeric: tabular-nums;
+      font-size: 0.8rem;
+      font-weight: 700;
+    }
+    .pp-daily-title {
+      font-size: 1.35rem;
+      font-weight: 800;
+      margin: 0 0 6px;
+      letter-spacing: -0.02em;
+    }
+    .pp-daily-sub {
+      font-size: 0.88rem;
+      opacity: 0.92;
+      margin: 0 0 16px;
+      line-height: 1.45;
+    }
+    .pp-daily-actions {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .pp-btn-white {
+      background: #ffffff;
+      color: #0f172a;
+      border: none;
+      border-radius: 14px;
+      padding: 11px 18px;
+      font-weight: 800;
+      font-size: 0.9rem;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+      transition: transform 0.15s ease;
+    }
+    .pp-btn-white:active { transform: scale(0.97); }
+    .pp-daily-meta {
+      font-size: 0.82rem;
+      font-weight: 600;
+      opacity: 0.95;
+    }
+
+    /* Instagram-Style Category Stories Strip */
+    .pp-section-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin: 18px 2px 10px;
+    }
+    .pp-section-head h3 {
+      margin: 0;
+      font-size: 0.96rem;
+      font-weight: 800;
+      color: var(--pp-text);
+    }
+    .pp-section-head span {
+      font-size: 0.78rem;
+      color: var(--pp-muted);
+      font-weight: 600;
+    }
+    .pp-stories-row {
+      display: flex;
+      gap: 12px;
+      overflow-x: auto;
+      padding: 4px 2px 10px;
+      scrollbar-width: none;
+    }
+    .pp-stories-row::-webkit-scrollbar { display: none; }
+    .pp-story-item {
+      flex: 0 0 auto;
+      width: 76px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      background: none;
+      border: none;
+      cursor: pointer;
+      padding: 0;
+      color: var(--pp-text);
+    }
+    .pp-story-ring {
+      width: 58px;
+      height: 58px;
+      border-radius: 50%;
+      padding: 2.5px;
+      background: linear-gradient(135deg, var(--pp-accent), var(--pp-accent-2));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.16s ease;
+    }
+    .pp-story-item:hover .pp-story-ring { transform: scale(1.05); }
+    .pp-story-inner {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      background: var(--pp-surface);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--pp-accent);
+    }
+    .pp-story-label {
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-align: center;
+      line-height: 1.15;
+      max-width: 74px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    /* Cards & Social Feed */
+    .pp-card {
+      background: var(--pp-surface);
+      border: 1px solid var(--pp-border);
+      border-radius: var(--pp-radius);
+      padding: 16px;
+      box-shadow: var(--pp-shadow);
+      margin-bottom: 14px;
+      color: var(--pp-text);
+    }
+    .pp-feed-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 11px 0;
+      border-bottom: 1px solid var(--pp-border);
+    }
+    .pp-feed-row:last-child { border-bottom: none; padding-bottom: 0; }
+    .pp-feed-left {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      min-width: 0;
+    }
+    .pp-avatar {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      background: var(--pp-surface-2);
+      border: 1px solid var(--pp-border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 0.85rem;
+      color: var(--pp-accent);
+      flex-shrink: 0;
+    }
+    .pp-feed-title {
+      font-size: 0.88rem;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .pp-feed-sub {
+      font-size: 0.76rem;
+      color: var(--pp-muted);
+      margin-top: 2px;
+    }
+    .pp-btn-sm {
+      padding: 8px 13px;
+      border-radius: 12px;
+      border: 1px solid var(--pp-border);
+      background: var(--pp-surface-2);
+      color: var(--pp-text);
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .pp-btn-primary {
+      background: var(--pp-accent);
+      border-color: var(--pp-accent);
+      color: #ffffff;
+    }
+
+    /* Higher or Lower Arena */
+    .pp-hl-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+    .pp-hl-pills {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .pp-hl-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    @media (max-width: 640px) {
+      .pp-hl-grid { grid-template-columns: 1fr; }
+    }
+    .pp-hl-card {
+      background: var(--pp-surface);
+      border: 1.5px solid var(--pp-border);
+      border-radius: var(--pp-radius);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      box-shadow: var(--pp-shadow);
+      transition: border-color 0.2s ease, transform 0.2s ease;
+    }
+    .pp-hl-card.correct { border-color: var(--pp-green); }
+    .pp-hl-card.wrong { border-color: var(--pp-red); }
+    .pp-hl-media {
+      height: 175px;
+      background: var(--pp-surface-2);
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+    .pp-hl-media img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: none;
+    }
+    .pp-hl-cat-tag {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      background: rgba(15, 23, 42, 0.74);
+      color: #ffffff;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      backdrop-filter: blur(6px);
+    }
+    .pp-hl-body {
+      padding: 15px;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .pp-hl-name {
+      font-size: 1.05rem;
+      font-weight: 800;
+      line-height: 1.25;
+      color: var(--pp-text);
+    }
+    .pp-hl-val {
+      font-size: 1.4rem;
+      font-weight: 900;
+      color: var(--pp-accent);
+      letter-spacing: -0.02em;
+    }
+    .pp-hl-source {
+      font-size: 0.72rem;
+      color: var(--pp-muted);
+    }
+    .pp-hl-btn-group {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 4px;
+    }
+    .pp-hl-choice {
+      padding: 12px 10px;
+      border-radius: 14px;
+      border: 1.5px solid var(--pp-border);
+      background: var(--pp-surface-2);
+      color: var(--pp-text);
+      font-weight: 800;
+      font-size: 0.86rem;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      cursor: pointer;
+      transition: transform 0.14s ease, background 0.14s ease;
+    }
+    .pp-hl-choice:active { transform: scale(0.96); }
+    .pp-hl-choice.higher:hover { background: rgba(16, 185, 129, 0.14); border-color: var(--pp-green); color: var(--pp-green); }
+    .pp-hl-choice.lower:hover { background: rgba(239, 68, 68, 0.14); border-color: var(--pp-red); color: var(--pp-red); }
+
+    /* Bottom Instagram-Style 5-Tab Bar */
+    #ppBottomNav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      z-index: 950;
+      background: var(--pp-surface);
+      border-top: 1px solid var(--pp-border);
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+    }
+    .pp-nav-inner {
+      max-width: 760px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      height: 62px;
+    }
+    .pp-nav-btn {
+      background: none;
+      border: none;
+      color: var(--pp-muted);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      font-size: 0.68rem;
+      font-weight: 700;
+      cursor: pointer;
+      padding: 4px 2px;
+      transition: color 0.15s ease;
+    }
+    .pp-nav-btn.active { color: var(--pp-accent); }
+    .pp-nav-btn svg { transition: transform 0.15s ease; }
+    .pp-nav-btn.active svg { transform: translateY(-1px); }
+
+    /* Big Number Word Readout Helper */
+    .pp-word-readout {
+      margin-top: 6px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--pp-accent);
+      min-height: 18px;
+    }
+
+    /* Notice Banner for Backend-Dependent Features */
+    .pp-info-note {
+      background: var(--pp-surface-2);
+      border: 1px dashed var(--pp-border);
+      border-radius: 14px;
+      padding: 12px 14px;
+      font-size: 0.79rem;
+      color: var(--pp-muted);
+      line-height: 1.45;
+      margin-top: 10px;
+    }
+  `;
+  document.head.appendChild(style);
+
+  /* ---------- 2. CLEAN SVG LINE ICONS (Zero Emojis) ---------- */
+  const ICONS = {
+    bolt: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>',
+    flame: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2c.5 4-2 6-2 9a4 4 0 0 0 8 0c0-2.5-1.5-4.5-2-6 3 2 5 5.5 5 9a9 9 0 1 1-18 0c0-5 4-9 9-12z"/></svg>',
+    clock: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/></svg>',
+    play: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"/></svg>',
+    home: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5L12 3l9 7.5"/><path d="M5 9.5V20h14V9.5"/></svg>',
+    gamepad: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="4"/><line x1="6" y1="12" x2="10" y2="12"/><line x1="8" y1="10" x2="8" y2="14"/><circle cx="15" cy="11" r="1"/><circle cx="18" cy="13" r="1"/></svg>',
+    users: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="7" r="4"/><path d="M3 21v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/><path d="M21 21v-2a4 4 0 0 0-3-3.85"/></svg>',
+    trophy: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4a2 2 0 0 1-2-2V5h4"/><path d="M18 9h2a2 2 0 0 0 2-2V5h-4"/><path d="M6 4h12v6a6 6 0 0 1-12 0V4z"/><line x1="12" y1="16" x2="12" y2="20"/><line x1="8" y1="20" x2="16" y2="20"/></svg>',
+    user: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.8-4 14.2-4 16 0"/></svg>',
+    up: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"/></svg>',
+    down: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>',
+    share: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.6" y1="13.5" x2="15.4" y2="17.5"/><line x1="15.4" y1="6.5" x2="8.6" y2="10.5"/></svg>',
+    moon: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>'
+  };
+
+  const CATEGORY_STORY_LIST = [
+    { key: "Product Prices", label: "Prices", icon: '<line x1="12" y1="2" x2="12" y2="22"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>' },
+    { key: "Celebrity Followers", label: "Celebs", icon: '<polygon points="12 2 15 8.5 22 9.3 17 14 18.2 21 12 17.8 5.8 21 7 14 2 9.3 9 8.5 12 2"/>' },
+    { key: "Cars", label: "Cars", icon: '<path d="M5 13l2-5h10l2 5"/><rect x="3" y="13" width="18" height="5" rx="2"/><circle cx="7.5" cy="18" r="1.5"/><circle cx="16.5" cy="18" r="1.5"/>' },
+    { key: "Movies", label: "Movies", icon: '<rect x="2" y="4" width="20" height="16" rx="2"/><line x1="7" y1="4" x2="7" y2="20"/><line x1="17" y1="4" x2="17" y2="20"/>' },
+    { key: "Geography", label: "Geo", icon: '<circle cx="12" cy="12" r="9"/><line x1="3" y1="12" x2="21" y2="12"/><path d="M12 3a14 14 0 0 1 0 18"/>' },
+    { key: "Sports", label: "Sports", icon: '<circle cx="12" cy="12" r="9"/><path d="M5.6 5.6c3.5 3.5 3.5 9.3 0 12.8"/><path d="M18.4 5.6c-3.5 3.5-3.5 9.3 0 12.8"/>' },
+    { key: "Random Facts", label: "Facts", icon: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 0 1 5 0c0 1.5-2.5 2-2.5 3.5"/><line x1="12" y1="17" x2="12.01" y2="17"/>' }
+  ];
+
+  /* ---------- 3. PERSISTENT STATE (XP, Streaks, Daily Seed, Friends) ---------- */
+  const STORAGE_KEY = "pp_social_state_v1";
+  const todayUtcKey = () => new Date().toISOString().slice(0, 10);
+
+  function loadState() {
+    const defaultState = {
+      username: "Player_" + Math.floor(1000 + Math.random() * 9000),
+      xp: 0,
+      streakDays: 1,
+      lastLoginDate: todayUtcKey(),
+      bestHlStreak: 0,
+      totalWins: 0,
+      totalGuesses: 0,
+      dailyCompletedDate: "",
+      dailyScore: 0,
+      darkMode: false,
+      theme: "default",
+      recentRuns: [],
+      friendChallenges: []
+    };
+    try {
+      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
+      const merged = { ...defaultState, ...saved };
+      const today = todayUtcKey();
+      if (merged.lastLoginDate !== today) {
+        const yesterday = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
+        merged.streakDays = merged.lastLoginDate === yesterday ? merged.streakDays + 1 : 1;
+        merged.lastLoginDate = today;
+      }
+      return merged;
+    } catch {
+      return defaultState;
+    }
+  }
+
+  let state = loadState();
+  function saveState() {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch {}
+    syncHeaderAndProfile();
+  }
+
+  function getLevelInfo(xp) {
+    const level = Math.floor(xp / 250) + 1;
+    const currentLevelXp = xp % 250;
+    return { level, currentLevelXp, nextLevelXp: 250 };
+  }
+
+  /* ---------- 4. BUILD DATASET ACCESSOR ---------- */
+  function getDeckForCategory(catKey) {
+    const catalog = Array.isArray(window.PRICEPOINT_CATALOG) ? window.PRICEPOINT_CATALOG : [];
+    const extra = window.PRICEPOINT_EXTRA_DECKS || {};
+
+    if (catKey === "Product Prices") {
+      return catalog.map((it) => ({
+        title: it.title,
+        category: it.category,
+        value: Number(it.price),
+        displayValue: "$" + Number(it.price).toLocaleString(),
+        source: "PricePoint Retail Catalog",
+        wiki: it.wiki || it.title
+      })).filter((it) => it.value > 0);
+    }
+    if (catKey === "Cars") {
+      return catalog.filter((it) => it.category === "Cars").map((it) => ({
+        title: it.title,
+        category: "Cars",
+        value: Number(it.price),
+        displayValue: "$" + Number(it.price).toLocaleString(),
+        source: "PricePoint Auto Index",
+        wiki: it.wiki || it.title
+      })).filter((it) => it.value > 0);
+    }
+    if (extra[catKey]) return extra[catKey];
+
+    // Daily Mix combines all categories
+    const allExtra = Object.values(extra).flat();
+    const priceSample = catalog.slice(0, 120).map((it) => ({
+      title: it.title,
+      category: it.category,
+      value: Number(it.price),
+      displayValue: "$" + Number(it.price).toLocaleString(),
+      source: "PricePoint Catalog",
+      wiki: it.wiki || it.title
+    }));
+    return [...allExtra, ...priceSample];
+  }
+
+  /* ---------- 5. INJECT TOP BAR, SOCIAL VIEWS & 5-TAB BOTTOM NAV ---------- */
+  if (state.darkMode) document.body.classList.add("pp-dark");
+  if (state.theme && state.theme !== "default") document.body.classList.add("pp-theme-" + state.theme);
+
+  const topBar = document.createElement("header");
+  topBar.id = "ppTopBar";
+  topBar.innerHTML = `
+    <div class="pp-topbar-inner">
+      <div class="pp-brand">
+        <div class="pp-brand-mark">${ICONS.bolt}</div>
+        <span>PricePoint</span>
+      </div>
+      <div class="pp-top-pills">
+        <span class="pp-stat-pill" id="ppTopStreak" title="Daily Login Streak">${ICONS.flame} <span>1d</span></span>
+        <span class="pp-stat-pill" id="ppTopLevel" title="XP Level">LVL 1</span>
+        <button class="pp-stat-pill" id="ppThemeToggle" title="Toggle Dark Mode" aria-label="Toggle Dark Mode">${ICONS.moon}</button>
+      </div>
+    </div>
+  `;
+  document.body.insertBefore(topBar, document.body.firstChild);
+
+  // Wrap existing body content into the "Play" view so nothing is lost
+  const existingNodes = Array.from(document.body.children).filter((el) => el.id !== "ppTopBar");
+  const shell = document.createElement("main");
+  shell.id = "ppSocialShell";
+
+  shell.innerHTML = `
+    <!-- VIEW 1: HOME FEED -->
+    <section id="ppViewHome" class="pp-view active">
+      <div class="pp-daily-hero">
+        <div class="pp-daily-top">
+          <span class="pp-daily-badge">${ICONS.bolt} Daily Challenge</span>
+          <span class="pp-countdown-box">${ICONS.clock} <span id="ppCountdownTimer">--:--:--</span></span>
+        </div>
+        <h2 class="pp-daily-title" id="ppDailyTitle">Daily Showdown #${todayUtcKey()}</h2>
+        <p class="pp-daily-sub">10 seeded Higher or Lower matchups across prices, celebrities, cars, movies, and world stats. Everyone plays the exact same deck today.</p>
+        <div class="pp-daily-actions">
+          <button class="pp-btn-white" id="ppStartDailyBtn">${ICONS.play} <span id="ppDailyBtnText">Play Today's Challenge</span></button>
+          <span class="pp-daily-meta" id="ppDailyStatusText">Not played yet today</span>
+        </div>
+      </div>
+
+      <div class="pp-section-head">
+        <h3>Quick Categories</h3>
+        <span>Tap to jump in</span>
+      </div>
+      <div class="pp-stories-row" id="ppStoriesRow"></div>
+
+      <!-- Inline Higher or Lower Arena -->
+      <div class="pp-card" id="ppArenaCard">
+        <div class="pp-hl-header">
+          <div>
+            <strong style="font-size:0.98rem;" id="ppArenaModeTitle">Higher or Lower: Product Prices</strong>
+            <div style="font-size:0.76rem; color:var(--pp-muted);" id="ppArenaSub">Streak: 0 | Score: 0</div>
+          </div>
+          <div class="pp-hl-pills">
+            <button class="pp-btn-sm" id="ppArenaNextBtn" style="display:none;">Next Matchup</button>
+            <button class="pp-btn-sm pp-btn-primary" id="ppArenaShareBtn">${ICONS.share} Challenge</button>
+          </div>
+        </div>
+        <div class="pp-hl-grid" id="ppHlGrid"></div>
+      </div>
+
+      <div class="pp-section-head">
+        <h3>Recent Runs & Friend Challenges</h3>
+        <span id="ppFeedCount">0 logged</span>
+      </div>
+      <div class="pp-card" id="ppActivityFeed"></div>
+    </section>
+
+    <!-- VIEW 2: FULL GAME MODES (Hosts your existing Classic Price Guess, Scale Slider & VS) -->
+    <section id="ppViewPlay" class="pp-view">
+      <div class="pp-card" style="margin-bottom:12px;">
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;">
+          <div>
+            <strong style="font-size:1rem;">Classic Price Guess & All Modes</strong>
+            <div style="font-size:0.78rem; color:var(--pp-muted);">Guess exact prices, use the scale slider, or play classic category rounds.</div>
+          </div>
+          <button class="pp-btn-sm pp-btn-primary" id="ppBackToHlBtn">Switch to Higher / Lower</button>
+        </div>
+      </div>
+      <div id="ppLegacyMount"></div>
+    </section>
+
+    <!-- VIEW 3: FRIENDS & ASYNC CHALLENGES -->
+    <section id="ppViewFriends" class="pp-view">
+      <div class="pp-card">
+        <h3 style="margin:0 0 6px; font-size:1.05rem;">Challenge a Friend</h3>
+        <p style="margin:0 0 12px; font-size:0.82rem; color:var(--pp-muted);">Share your latest run as a single-line link, or paste a friend's challenge code below to play their exact seed and compare scores.</p>
+        <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px;">
+          <button class="pp-btn-sm pp-btn-primary" id="ppCopyMyChallengeBtn">${ICONS.share} Copy My Challenge Link</button>
+        </div>
+        <div style="display:flex; gap:8px;">
+          <input id="ppFriendCodeInput" type="text" placeholder="Paste friend challenge code (e.g. PP1-...)" style="flex:1; padding:10px 12px; border-radius:12px; border:1px solid var(--pp-border); background:var(--pp-surface-2); color:var(--pp-text); font-size:0.84rem;" />
+          <button class="pp-btn-sm pp-btn-primary" id="ppLoadFriendCodeBtn">Play & Compare</button>
+        </div>
+        <div class="pp-info-note">
+          Live simultaneous multiplayer rooms and real-time username search require a cloud database (Phase 2). Asynchronous friend challenge codes work right now across any device.
+        </div>
+      </div>
+      <div class="pp-card" id="ppFriendCompareList"></div>
+    </section>
+
+    <!-- VIEW 4: LEADERBOARD -->
+    <section id="ppViewLeaderboard" class="pp-view">
+      <div class="pp-card">
+        <h3 style="margin:0 0 6px; font-size:1.05rem;">Personal & Head-to-Head Rankings</h3>
+        <p style="margin:0 0 12px; font-size:0.82rem; color:var(--pp-muted);">Your top verified scores and imported friend challenge comparisons.</p>
+        <div id="ppLeaderboardRows"></div>
+        <div class="pp-info-note">
+          Global and weekly leaderboards across all online players require a server database (Phase 2). No simulated bot scores are shown here.
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 5: PROFILE, XP & COSMETICS -->
+    <section id="ppViewProfile" class="pp-view">
+      <div class="pp-card">
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:12px;">
+          <div style="display:flex; align-items:center; gap:12px;">
+            <div class="pp-avatar" style="width:52px; height:52px; font-size:1.1rem;" id="ppProfileInitial">P</div>
+            <div>
+              <input id="ppUsernameInput" type="text" style="font-weight:800; font-size:1rem; border:1px solid var(--pp-border); background:var(--pp-surface-2); color:var(--pp-text); border-radius:10px; padding:6px 10px; width:180px;" />
+              <div style="font-size:0.78rem; color:var(--pp-muted); margin-top:4px;" id="ppProfileRankSub">Level 1 • 0 XP</div>
+            </div>
+          </div>
+        </div>
+        <div style="height:8px; background:var(--pp-surface-2); border-radius:999px; overflow:hidden; margin-bottom:14px;">
+          <div id="ppXpBarFill" style="height:100%; width:0%; background:linear-gradient(90deg, var(--pp-accent), var(--pp-accent-2));"></div>
+        </div>
+        <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:8px; text-align:center;">
+          <div style="background:var(--pp-surface-2); padding:10px; border-radius:14px;">
+            <div style="font-weight:800; font-size:1.05rem;" id="ppStatBestStreak">0</div>
+            <div style="font-size:0.72rem; color:var(--pp-muted);">Best Streak</div>
+          </div>
+          <div style="background:var(--pp-surface-2); padding:10px; border-radius:14px;">
+            <div style="font-weight:800; font-size:1.05rem;" id="ppStatAccuracy">0%</div>
+            <div style="font-size:0.72rem; color:var(--pp-muted);">Accuracy</div>
+          </div>
+          <div style="background:var(--pp-surface-2); padding:10px; border-radius:14px;">
+            <div style="font-weight:800; font-size:1.05rem;" id="ppStatDays">1</div>
+            <div style="font-size:0.72rem; color:var(--pp-muted);">Day Streak</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="pp-card">
+        <h3 style="margin:0 0 10px; font-size:0.96rem;">Daily Missions & Achievements</h3>
+        <div id="ppMissionsList"></div>
+      </div>
+
+      <div class="pp-card">
+        <h3 style="margin:0 0 10px; font-size:0.96rem;">Unlockable Accent Themes</h3>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;" id="ppThemePickers"></div>
+      </div>
+    </section>
+  `;
+
+  document.body.insertBefore(shell, existingNodes[0] || null);
+
+  // Move existing game DOM into #ppLegacyMount so Classic Price Guess & VS stay intact
+  const legacyMount = document.getElementById("ppLegacyMount");
+  existingNodes.forEach((node) => {
+    if (node.tagName !== "SCRIPT") legacyMount.appendChild(node);
+  });
+
+  // Bottom 5-Tab Navigation
+  const bottomNav = document.createElement("nav");
+  bottomNav.id = "ppBottomNav";
+  bottomNav.innerHTML = `
+    <div class="pp-nav-inner">
+      <button class="pp-nav-btn active" data-tab="ppViewHome">${ICONS.home}<span>Home</span></button>
+      <button class="pp-nav-btn" data-tab="ppViewPlay">${ICONS.gamepad}<span>Play</span></button>
+      <button class="pp-nav-btn" data-tab="ppViewFriends">${ICONS.users}<span>Friends</span></button>
+      <button class="pp-nav-btn" data-tab="ppViewLeaderboard">${ICONS.trophy}<span>Ranks</span></button>
+      <button class="pp-nav-btn" data-tab="ppViewProfile">${ICONS.user}<span>Profile</span></button>
+    </div>
+  `;
+  document.body.appendChild(bottomNav);
+
+  /* ---------- 6. NAVIGATION & LIVE DAILY COUNTDOWN ---------- */
+  function switchTab(viewId) {
+    document.querySelectorAll(".pp-view").forEach((v) => v.classList.toggle("active", v.id === viewId));
+    document.querySelectorAll(".pp-nav-btn").forEach((b) => b.classList.toggle("active", b.dataset.tab === viewId));
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  bottomNav.querySelectorAll(".pp-nav-btn").forEach((btn) => {
+    btn.addEventListener("click", () => switchTab(btn.dataset.tab));
+  });
+
+  document.getElementById("ppBackToHlBtn").addEventListener("click", () => switchTab("ppViewHome"));
+  document.getElementById("ppThemeToggle").addEventListener("click", () => {
+    state.darkMode = !state.darkMode;
+    document.body.classList.toggle("pp-dark", state.darkMode);
+    saveState();
+  });
+
+  function updateCountdown() {
+    const now = new Date();
+    const nextMidnight = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1, 0, 0, 0);
+    const diff = Math.max(0, nextMidnight - now.getTime());
+    const h = String(Math.floor(diff / 3600000)).padStart(2, "0");
+    const m = String(Math.floor((diff % 3600000) / 60000)).padStart(2, "0");
+    const s = String(Math.floor((diff % 60000) / 1000)).padStart(2, "0");
+    const el = document.getElementById("ppCountdownTimer");
+    if (el) el.textContent = `${h}:${m}:${s}`;
+  }
+  setInterval(updateCountdown, 1000);
+  updateCountdown();
+
+  /* ---------- 7. HIGHER OR LOWER ENGINE (Seeded & Random) ---------- */
+  let hlSession = {
+    category: "Product Prices",
+    isDaily: false,
+    seed: Date.now(),
+    round: 0,
+    maxRounds: 10,
+    score: 0,
+    streak: 0,
+    itemA: null,
+    itemB: null,
+    revealed: false,
+    deck: []
+  };
+
+  function seededRandom(seed) {
+    let s = seed % 2147483647;
+    if (s <= 0) s += 2147483646;
+    return () => (s = (s * 16807) % 2147483647) / 2147483647;
+  }
+
+  function hashSeed(str) {
+    let h = 2166136261;
+    for (let i = 0; i < str.length; i++) {
+      h ^= str.charCodeAt(i);
+      h = Math.imul(h, 16777619);
+    }
+    return Math.abs(h);
+  }
+
+  async function hydrateCardPhoto(wikiTitle, imgEl) {
+    if (!wikiTitle || !imgEl) return;
+    try {
+      const slug = encodeURIComponent(wikiTitle.replace(/\s+/g, "_"));
+      const res = await fetch(`https://en.wikipedia.org/api/rest_v1/page/summary/${slug}`);
+      if (!res.ok) return;
+      const data = await res.json();
+      const src = data && data.thumbnail && data.thumbnail.source;
+      if (src && document.body.contains(imgEl)) {
+        imgEl.onload = () => { imgEl.style.display = "block"; };
+        imgEl.src = src;
+      }
+    } catch {}
+  }
+
+  function startHlGame(category, opts = {}) {
+    const rawDeck = getDeckForCategory(category);
+    const rng = opts.seed ? seededRandom(opts.seed) : Math.random;
+    const shuffled = [...rawDeck].sort(() => rng() - 0.5);
+
+    hlSession = {
+      category,
+      isDaily: Boolean(opts.isDaily),
+      seed: opts.seed || Math.floor(Math.random() * 999999),
+      round: 1,
+      maxRounds: opts.isDaily ? 10 : 999,
+      score: 0,
+      streak: 0,
+      itemA: shuffled[0],
+      itemB: shuffled[1],
+      revealed: false,
+      deck: shuffled.slice(2),
+      friendTarget: opts.friendTarget || null
+    };
+
+    document.getElementById("ppArenaModeTitle").textContent = opts.isDaily
+      ? `Daily Challenge (${todayUtcKey()})`
+      : `Higher or Lower: ${category}`;
+    renderHlMatchup();
+  }
+
+  function renderHlMatchup() {
+    const grid = document.getElementById("ppHlGrid");
+    const sub = document.getElementById("ppArenaSub");
+    const nextBtn = document.getElementById("ppArenaNextBtn");
+    const { itemA, itemB, streak, score, round, maxRounds, isDaily, friendTarget } = hlSession;
+
+    if (!itemA || !itemB) {
+      grid.innerHTML = `<div style="padding:16px;">Loading catalog items...</div>`;
+      return;
+    }
+
+    const roundLabel = isDaily ? `Round ${round}/${maxRounds} • ` : "";
+    const targetLabel = friendTarget ? ` • Beat ${friendTarget.user}: ${friendTarget.score}` : "";
+    sub.textContent = `${roundLabel}Streak: ${streak} • Score: ${score.toLocaleString()}${targetLabel}`;
+    nextBtn.style.display = hlSession.revealed ? "inline-flex" : "none";
+
+    grid.innerHTML = `
+      <div class="pp-hl-card" id="ppCardA">
+        <div class="pp-hl-media">
+          <span class="pp-hl-cat-tag">${itemA.category}</span>
+          <img id="ppImgA" alt="${itemA.title}" />
+        </div>
+        <div class="pp-hl-body">
+          <div>
+            <div class="pp-hl-name">${itemA.title}</div>
+            <div class="pp-hl-source">${itemA.source || "Verified Data"}</div>
+          </div>
+          <div class="pp-hl-val">${itemA.displayValue}</div>
+        </div>
+      </div>
+
+      <div class="pp-hl-card" id="ppCardB">
+        <div class="pp-hl-media">
+          <span class="pp-hl-cat-tag">${itemB.category}</span>
+          <img id="ppImgB" alt="${itemB.title}" />
+        </div>
+        <div class="pp-hl-body">
+          <div>
+            <div class="pp-hl-name">${itemB.title}</div>
+            <div class="pp-hl-source">${hlSession.revealed ? (itemB.source || "Verified Data") : "Compare against " + itemA.title}</div>
+          </div>
+          ${hlSession.revealed
+            ? `<div class="pp-hl-val">${itemB.displayValue}</div>`
+            : `<div class="pp-hl-btn-group">
+                 <button class="pp-hl-choice higher" id="ppBtnHigher">${ICONS.up} HIGHER</button>
+                 <button class="pp-hl-choice lower" id="ppBtnLower">${ICONS.down} LOWER</button>
+               </div>`
+          }
+        </div>
+      </div>
+    `;
+
+    hydrateCardPhoto(itemA.wiki, document.getElementById("ppImgA"));
+    hydrateCardPhoto(itemB.wiki, document.getElementById("ppImgB"));
+
+    if (!hlSession.revealed) {
+      document.getElementById("ppBtnHigher").onclick = () => handleHlGuess("higher");
+      document.getElementById("ppBtnLower").onclick = () => handleHlGuess("lower");
+    }
+  }
+
+  function handleHlGuess(choice) {
+    if (hlSession.revealed) return;
+    hlSession.revealed = true;
+
+    const { itemA, itemB } = hlSession;
+    const isCorrect =
+      choice === "higher" ? itemB.value >= itemA.value : itemB.value <= itemA.value;
+
+    state.totalGuesses += 1;
+
+    if (isCorrect) {
+      hlSession.streak += 1;
+      const pts = 100 + Math.min(hlSession.streak * 25, 250);
+      hlSession.score += pts;
+      state.totalWins += 1;
+      state.xp += 25;
+      if (hlSession.streak > state.bestHlStreak) state.bestHlStreak = hlSession.streak;
+    } else {
+      state.xp += 5;
+      recordRun(hlSession.category, hlSession.score, hlSession.streak, hlSession.seed);
+      hlSession.streak = 0;
+    }
+
+    if (hlSession.isDaily && hlSession.round >= hlSession.maxRounds) {
+      state.dailyCompletedDate = todayUtcKey();
+      state.dailyScore = Math.max(state.dailyScore, hlSession.score);
+      state.xp += 100;
+      recordRun("Daily Challenge", hlSession.score, hlSession.streak, hlSession.seed);
+    }
+
+    saveState();
+    renderHlMatchup();
+
+    const cardB = document.getElementById("ppCardB");
+    if (cardB) cardB.classList.add(isCorrect ? "correct" : "wrong");
+
+    const nextBtn = document.getElementById("ppArenaNextBtn");
+    if (hlSession.isDaily && hlSession.round >= hlSession.maxRounds) {
+      nextBtn.textContent = "Daily Complete! Play Endless";
+      nextBtn.onclick = () => startHlGame("Product Prices");
+    } else {
+      nextBtn.textContent = isCorrect ? "Next Matchup" : "Play Again";
+      nextBtn.onclick = () => {
+        if (!isCorrect) {
+          startHlGame(hlSession.category, { isDaily: hlSession.isDaily, seed: hlSession.isDaily ? hlSession.seed : undefined });
+          return;
+        }
+        hlSession.round += 1;
+        hlSession.itemA = hlSession.itemB;
+        if (hlSession.deck.length === 0) {
+          hlSession.deck = getDeckForCategory(hlSession.category).sort(() => Math.random() - 0.5);
+        }
+        hlSession.itemB = hlSession.deck.shift();
+        hlSession.revealed = false;
+        renderHlMatchup();
+      };
+    }
+  }
+
+  function recordRun(mode, score, streak, seed) {
+    if (score <= 0) return;
+    state.recentRuns.unshift({
+      user: state.username,
+      mode,
+      score,
+      streak,
+      seed,
+      date: todayUtcKey()
+    });
+    state.recentRuns = state.recentRuns.slice(0, 15);
+  }
+
+  /* ---------- 8. SHAREABLE SINGLE-LINE CHALLENGE CODES ---------- */
+  function buildChallengeCode() {
+    const payload = {
+      u: state.username,
+      c: hlSession.category,
+      s: hlSession.seed,
+      p: hlSession.score
+    };
+    return "PP1-" + btoa(unescape(encodeURIComponent(JSON.stringify(payload))));
+  }
+
+  function copySingleLineChallenge() {
+    const code = buildChallengeCode();
+    const url = `${window.location.origin}${window.location.pathname}?c=${encodeURIComponent(code)}`;
+    const msg = `${state.username} scored ${hlSession.score.toLocaleString()} in ${hlSession.category} (${code}) | Beat my score: ${url}`;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(msg).catch(() => {});
+    }
+    const toast = document.getElementById("toastBanner");
+    if (toast) {
+      toast.textContent = "Copied single-bubble challenge link!";
+      toast.classList.add("show");
+      setTimeout(() => toast.classList.remove("show"), 2600);
+    }
+  }
+
+  function importChallengeCode(raw) {
+    const match = raw.match(/PP1-[A-Za-z0-9+/=]+/);
+    if (!match) return false;
+    try {
+      const json = JSON.parse(decodeURIComponent(escape(atob(match[0].slice(4)))));
+      state.friendChallenges.unshift({
+        user: json.u || "Friend",
+        category: json.c || "Product Prices",
+        seed: Number(json.s) || 12345,
+        score: Number(json.p) || 0,
+        date: todayUtcKey()
+      });
+      state.friendChallenges = state.friendChallenges.slice(0, 20);
+      saveState();
+      switchTab("ppViewHome");
+      startHlGame(json.c || "Product Prices", {
+        seed: Number(json.s) || 12345,
+        friendTarget: { user: json.u || "Friend", score: Number(json.p) || 0 }
+      });
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  document.getElementById("ppArenaShareBtn").addEventListener("click", copySingleLineChallenge);
+  document.getElementById("ppCopyMyChallengeBtn").addEventListener("click", copySingleLineChallenge);
+  document.getElementById("ppLoadFriendCodeBtn").addEventListener("click", () => {
+    const input = document.getElementById("ppFriendCodeInput");
+    if (input && importChallengeCode(input.value.trim())) {
+      input.value = "";
+    }
+  });
+
+  document.getElementById("ppStartDailyBtn").addEventListener("click", () => {
+    const dailySeed = hashSeed("DAILY_" + todayUtcKey());
+    startHlGame("Daily Mix", { isDaily: true, seed: dailySeed });
+    document.getElementById("ppArenaCard").scrollIntoView({ behavior: "smooth" });
+  });
+
+  /* ---------- 9. RENDER STORIES, FEED, RANKS & PROFILE ---------- */
+  const storiesRow = document.getElementById("ppStoriesRow");
+  CATEGORY_STORY_LIST.forEach((cat) => {
+    const btn = document.createElement("button");
+    btn.className = "pp-story-item";
+    btn.innerHTML = `
+      <div class="pp-story-ring">
+        <div class="pp-story-inner">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${cat.icon}</svg>
+        </div>
+      </div>
+      <span class="pp-story-label">${cat.label}</span>
+    `;
+    btn.onclick = () => startHlGame(cat.key);
+    storiesRow.appendChild(btn);
+  });
+
+  function syncHeaderAndProfile() {
+    const { level, currentLevelXp, nextLevelXp } = getLevelInfo(state.xp);
+    document.querySelector("#ppTopStreak span").textContent = `${state.streakDays}d`;
+    document.getElementById("ppTopLevel").textContent = `LVL ${level}`;
+
+    const doneToday = state.dailyCompletedDate === todayUtcKey();
+    document.getElementById("ppDailyBtnText").textContent = doneToday ? "Replay Daily Challenge" : "Play Today's Challenge";
+    document.getElementById("ppDailyStatusText").textContent = doneToday
+      ? `Today's Best: ${state.dailyScore.toLocaleString()} pts`
+      : "100 bonus XP for completing today's run";
+
+    // Profile stats
+    const uInput = document.getElementById("ppUsernameInput");
+    if (uInput && document.activeElement !== uInput) uInput.value = state.username;
+    document.getElementById("ppProfileInitial").textContent = (state.username[0] || "P").toUpperCase();
+    document.getElementById("ppProfileRankSub").textContent = `Level ${level} • ${state.xp.toLocaleString()} XP`;
+    document.getElementById("ppXpBarFill").style.width = `${Math.round((currentLevelXp / nextLevelXp) * 100)}%`;
+    document.getElementById("ppStatBestStreak").textContent = state.bestHlStreak;
+    const acc = state.totalGuesses > 0 ? Math.round((state.totalWins / state.totalGuesses) * 100) : 0;
+    document.getElementById("ppStatAccuracy").textContent = `${acc}%`;
+    document.getElementById("ppStatDays").textContent = state.streakDays;
+
+    // Missions
+    const missions = [
+      { title: "Complete Today's Daily Challenge", done: doneToday, reward: "+100 XP" },
+      { title: "Reach a 5-Guess Streak in Higher or Lower", done: state.bestHlStreak >= 5, reward: "+150 XP" },
+      { title: "Make 25 Total Verified Guesses", done: state.totalGuesses >= 25, reward: "+200 XP" }
+    ];
+    document.getElementById("ppMissionsList").innerHTML = missions.map((m) => `
+      <div class="pp-feed-row">
+        <div>
+          <div class="pp-feed-title">${m.title}</div>
+          <div class="pp-feed-sub">${m.reward}</div>
+        </div>
+        <span class="pp-btn-sm ${m.done ? "pp-btn-primary" : ""}">${m.done ? "Completed" : "In Progress"}</span>
+      </div>
+    `).join("");
+
+    // Unlockable Themes
+    const themes = [
+      { id: "default", label: "Classic Blue", minLevel: 1 },
+      { id: "emerald", label: "Emerald Mint", minLevel: 2 },
+      { id: "sunset", label: "Sunset Coral", minLevel: 3 },
+      { id: "gold", label: "Champion Gold", minLevel: 5 }
+    ];
+    document.getElementById("ppThemePickers").innerHTML = themes.map((t) => {
+      const unlocked = level >= t.minLevel;
+      const active = state.theme === t.id;
+      return `<button class="pp-btn-sm ${active ? "pp-btn-primary" : ""}" data-theme-id="${t.id}" ${unlocked ? "" : "disabled"}>
+        ${t.label}${unlocked ? "" : ` (LVL ${t.minLevel})`}
+      </button>`;
+    }).join("");
+
+    document.querySelectorAll("[data-theme-id]").forEach((btn) => {
+      btn.onclick = () => {
+        document.body.classList.remove("pp-theme-emerald", "pp-theme-sunset", "pp-theme-gold");
+        state.theme = btn.dataset.themeId;
+        if (state.theme !== "default") document.body.classList.add("pp-theme-" + state.theme);
+        saveState();
+      };
+    });
+
+    // Activity & Friend Feed
+    const combinedFeed = [
+      ...state.friendChallenges.map((f) => ({
+        title: `${f.user} challenged you in ${f.category}`,
+        sub: `Target score: ${f.score.toLocaleString()} pts`,
+        actionLabel: "Play Seed",
+        onClick: () => startHlGame(f.category, { seed: f.seed, friendTarget: f })
+      })),
+      ...state.recentRuns.map((r) => ({
+        title: `${r.user} • ${r.mode}`,
+        sub: `${r.score.toLocaleString()} pts • ${r.streak} streak (${r.date})`,
+        actionLabel: "Share",
+        onClick: copySingleLineChallenge
+      }))
+    ];
+
+    document.getElementById("ppFeedCount").textContent = `${combinedFeed.length} logged`;
+    const feedEl = document.getElementById("ppActivityFeed");
+    if (combinedFeed.length === 0) {
+      feedEl.innerHTML = `<div style="font-size:0.84rem; color:var(--pp-muted);">Play a round above or paste a friend's challenge code to populate your social feed.</div>`;
+    } else {
+      feedEl.innerHTML = combinedFeed.slice(0, 8).map((item, idx) => `
+        <div class="pp-feed-row">
+          <div class="pp-feed-left">
+            <div class="pp-avatar">${item.title[0].toUpperCase()}</div>
+            <div style="min-width:0;">
+              <div class="pp-feed-title">${item.title}</div>
+              <div class="pp-feed-sub">${item.sub}</div>
+            </div>
+          </div>
+          <button class="pp-btn-sm" data-feed-idx="${idx}">${item.actionLabel}</button>
+        </div>
+      `).join("");
+      feedEl.querySelectorAll("[data-feed-idx]").forEach((btn) => {
+        btn.onclick = combinedFeed[Number(btn.dataset.feedIdx)].onClick;
+      });
+    }
+
+    // Leaderboard Rows
+    const allScores = [
+      ...state.recentRuns.map((r) => ({ user: r.user, mode: r.mode, score: r.score })),
+      ...state.friendChallenges.map((f) => ({ user: f.user + " (Friend)", mode: f.category, score: f.score }))
+    ].sort((a, b) => b.score - a.score);
+
+    const lbEl = document.getElementById("ppLeaderboardRows");
+    lbEl.innerHTML = allScores.length === 0
+      ? `<div style="font-size:0.84rem; color:var(--pp-muted);">No scores recorded yet. Complete a run to claim #1 on your board.</div>`
+      : allScores.slice(0, 10).map((row, i) => `
+          <div class="pp-feed-row">
+            <div class="pp-feed-left">
+              <div class="pp-avatar">#${i + 1}</div>
+              <div>
+                <div class="pp-feed-title">${row.user}</div>
+                <div class="pp-feed-sub">${row.mode}</div>
+              </div>
+            </div>
+            <strong>${row.score.toLocaleString()}</strong>
+          </div>
+        `).join("");
+
+    document.getElementById("ppFriendCompareList").innerHTML = state.friendChallenges.length === 0
+      ? `<div style="font-size:0.84rem; color:var(--pp-muted);">No friend challenge codes imported yet.</div>`
+      : state.friendChallenges.map((f, i) => `
+          <div class="pp-feed-row">
+            <div>
+              <div class="pp-feed-title">${f.user} • ${f.category}</div>
+              <div class="pp-feed-sub">Score to beat: ${f.score.toLocaleString()}</div>
+            </div>
+            <button class="pp-btn-sm pp-btn-primary" data-fc-idx="${i}">Play Seed</button>
+          </div>
+        `).join("");
+
+    document.querySelectorAll("[data-fc-idx]").forEach((btn) => {
+      const f = state.friendChallenges[Number(btn.dataset.fcIdx)];
+      btn.onclick = () => {
+        switchTab("ppViewHome");
+        startHlGame(f.category, { seed: f.seed, friendTarget: f });
+      };
+    });
+  }
+
+  document.getElementById("ppUsernameInput").addEventListener("change", (e) => {
+    const clean = e.target.value.trim().slice(0, 20);
+    if (clean) {
+      state.username = clean;
+      saveState();
+    }
+  });
+
+  /* ---------- 10. LIVE BIG-NUMBER WORD HELPER ON PRICE INPUTS ---------- */
+  function numberToWords(num) {
+    if (!Number.isFinite(num) || num <= 0) return "";
+    if (num >= 1e12) return (num / 1e12).toFixed(2).replace(/\.00$/, "") + " Trillion";
+    if (num >= 1e9) return (num / 1e9).toFixed(2).replace(/\.00$/, "") + " Billion";
+    if (num >= 1e6) return (num / 1e6).toFixed(2).replace(/\.00$/, "") + " Million";
+    if (num >= 1e3) return (num / 1e3).toFixed(1).replace(/\.0$/, "") + " Thousand";
+    return num.toLocaleString() + " Dollars";
+  }
+
+  function attachBigNumberReadouts() {
+    document.querySelectorAll('#ppLegacyMount input[type="number"], #ppLegacyMount input[type="text"]').forEach((inp) => {
+      if (inp.dataset.wordHelperAttached) return;
+      inp.dataset.wordHelperAttached = "true";
+      const readout = document.createElement("div");
+      readout.className = "pp-word-readout";
+      inp.insertAdjacentElement("afterend", readout);
+      inp.addEventListener("input", () => {
+        const val = Number(String(inp.value).replace(/[^0-9.]/g, ""));
+        readout.textContent = val > 0 ? `= ${numberToWords(val)}` : "";
+      });
+    });
+  }
+  setInterval(attachBigNumberReadouts, 1200);
+
+  /* ---------- 11. BOOTSTRAP ---------- */
+  const urlParams = new URLSearchParams(window.location.search);
+  const incomingCode = urlParams.get("c");
+  if (!incomingCode || !importChallengeCode(incomingCode)) {
+    startHlGame("Product Prices");
+  }
+  saveState();
+})();
+</script>
 </body>
 </html>
