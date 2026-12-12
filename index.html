@@ -9720,5 +9720,862 @@ const RTDB_URL = "https://pricepoint-game-default-rtdb.firebaseio.com/";
   });
 })();
 </script>
+  <style id="ppV5CompletePolishStyles">
+  /* 1. Profile Avatar: Force a true 1:1 circle + prevent XP badge wrapping */
+  #ppViewProfile .pp-card:first-child > div:first-child > div:first-child {
+    width: 56px !important;
+    height: 56px !important;
+    min-width: 56px !important;
+    max-width: 56px !important;
+    aspect-ratio: 1 / 1 !important;
+    border-radius: 50% !important;
+    flex: 0 0 56px !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    padding: 0 !important;
+  }
+  .ppm-mission-xp,
+  #ppViewProfile .pp-card span,
+  #ppViewProfile .pp-card div {
+    word-break: normal;
+  }
+  .ppm-xp-nowrap {
+    white-space: nowrap !important;
+    flex: 0 0 auto !important;
+    min-width: max-content !important;
+    text-align: right !important;
+  }
+
+  /* 2. Custom Match Single-Line Badge on Play */
+  .ppc-wide-head {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 10px !important;
+  }
+  .ppc-wide-title {
+    font-size: 1rem !important;
+    white-space: nowrap !important;
+  }
+  .ppc-wide-badge {
+    white-space: nowrap !important;
+    flex: 0 0 auto !important;
+    padding: 5px 10px !important;
+  }
+
+  /* 3. Home Quick-Action Cluster with Ranked Button */
+  .pph-quick-cluster {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-top: 12px;
+  }
+  .pph-quick-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-top: 0 !important;
+  }
+  .pph-ranked-home-btn {
+    width: 100%;
+    padding: 13px 14px;
+    border-radius: 14px;
+    border: 1px solid rgba(250, 204, 21, 0.38);
+    background: linear-gradient(135deg, rgba(250, 204, 21, 0.16), rgba(16, 185, 129, 0.14));
+    color: #fde047;
+    font-weight: 900;
+    font-size: 0.86rem;
+    letter-spacing: 0.02em;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+  }
+
+  /* 4. Social Tab Ranked Arena Card + Clean Room Buttons */
+  .ppr-ranked-card {
+    background: linear-gradient(155deg, rgba(250, 204, 21, 0.11), var(--pp-surface, #131c27) 58%);
+    border: 1px solid rgba(250, 204, 21, 0.28);
+    border-radius: 18px;
+    padding: 16px;
+    margin-bottom: 14px;
+  }
+  .ppr-top-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+  .ppr-tier-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 11px;
+    border-radius: 999px;
+    background: rgba(250, 204, 21, 0.18);
+    border: 1px solid rgba(250, 204, 21, 0.35);
+    color: #fde047;
+    font-size: 0.76rem;
+    font-weight: 900;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+  .ppr-stats-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  .ppr-stat-cell {
+    background: rgba(0, 0, 0, 0.25);
+    border: 1px solid rgba(255, 255, 255, 0.07);
+    border-radius: 12px;
+    padding: 9px 6px;
+    text-align: center;
+  }
+  .ppr-stat-val {
+    font-size: 0.98rem;
+    font-weight: 900;
+    color: var(--pp-text, #fff);
+  }
+  .ppr-stat-lbl {
+    font-size: 0.68rem;
+    font-weight: 700;
+    color: var(--pp-muted, #94a3b8);
+    margin-top: 2px;
+  }
+  .ppr-play-btn {
+    width: 100%;
+    padding: 13px;
+    border-radius: 13px;
+    border: none;
+    background: linear-gradient(135deg, #facc15, #10b981);
+    color: #061b12;
+    font-size: 0.9rem;
+    font-weight: 900;
+    cursor: pointer;
+  }
+
+  /* Fix Live Multiplayer Room button layout inside Social tab */
+  #ppViewFriends .pp-room-controls,
+  #ppViewFriends .pp-card div:has(> input[placeholder*="ROOM CODE"]) {
+    display: grid !important;
+    grid-template-columns: 1fr 1fr !important;
+    gap: 8px !important;
+  }
+  #ppViewFriends input[placeholder*="ROOM CODE"] {
+    width: 100% !important;
+    box-sizing: border-box !important;
+    text-align: center !important;
+  }
+
+  /* 5. Restored Original PricePoint Card & Custom Slider in Play/Ranked Stage */
+  #ppPlayStage {
+    padding: 0 !important;
+    overflow: hidden !important;
+    border-radius: 20px !important;
+    background: var(--pp-surface, #131c27) !important;
+    border: 1px solid var(--pp-border, rgba(255, 255, 255, 0.1)) !important;
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35) !important;
+  }
+  .pps-orig-banner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 10px 14px;
+    background: linear-gradient(90deg, var(--pp-accent, #10b981), #059669);
+    color: #041d13;
+    font-size: 0.72rem;
+    font-weight: 900;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+  .pps-orig-body {
+    padding: 14px;
+  }
+  .pps-orig-subbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 10px;
+    gap: 8px;
+  }
+  .pps-orig-pill {
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.07);
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    font-size: 0.73rem;
+    font-weight: 800;
+    color: var(--pp-text, #f8fafc);
+  }
+  .pps-orig-media {
+    position: relative;
+    width: 100%;
+    height: 170px;
+    border-radius: 16px;
+    background: radial-gradient(circle at 30% 20%, rgba(16, 185, 129, 0.22), rgba(10, 16, 26, 0.95) 75%);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 12px;
+  }
+  .pps-orig-media img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+  .pps-orig-art {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    color: #34d399;
+    text-align: center;
+    padding: 12px;
+  }
+  .pps-orig-art span {
+    font-size: 0.74rem;
+    font-weight: 800;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--pp-muted, #94a3b8);
+  }
+  .pps-orig-readout {
+    background: rgba(0, 0, 0, 0.26);
+    border: 1px solid rgba(255, 255, 255, 0.07);
+    border-radius: 14px;
+    padding: 10px 12px;
+    text-align: center;
+    margin-bottom: 12px;
+  }
+  /* Custom Thick Styled Range Slider (Replaces default browser blue bar) */
+  input[type="range"].pps-custom-slider {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 100%;
+    height: 10px;
+    border-radius: 999px;
+    background: linear-gradient(90deg, var(--pp-accent, #10b981) 50%, rgba(255, 255, 255, 0.12) 50%);
+    outline: none;
+    margin: 6px 0 16px;
+    cursor: pointer;
+  }
+  input[type="range"].pps-custom-slider::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    background: #ffffff;
+    border: 4px solid var(--pp-accent, #10b981);
+    box-shadow: 0 3px 12px rgba(0, 0, 0, 0.45);
+    cursor: pointer;
+  }
+  input[type="range"].pps-custom-slider::-moz-range-thumb {
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    background: #ffffff;
+    border: 4px solid var(--pp-accent, #10b981);
+    box-shadow: 0 3px 12px rgba(0, 0, 0, 0.45);
+    cursor: pointer;
+  }
+</style>
+
+<script>
+(function applyV5FinalFixes() {
+  const SOCIAL_KEY = "pp_social_state_v1";
+  const RANKED_KEY = "pp_ranked_state_v1";
+
+  /* ---------- 1. RANKED TIER & RATING HELPERS ---------- */
+  function getRankedState() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(RANKED_KEY) || "null");
+      if (saved && typeof saved.rp === "number") return saved;
+    } catch {}
+    return { rp: 1000, wins: 0, losses: 0 };
+  }
+
+  function saveRankedState(st) {
+    try {
+      localStorage.setItem(RANKED_KEY, JSON.stringify(st));
+    } catch {}
+  }
+
+  function getRankTier(rp) {
+    if (rp >= 2200) return { name: "Champion", icon: "👑" };
+    if (rp >= 1850) return { name: "Diamond", icon: "💎" };
+    if (rp >= 1550) return { name: "Platinum", icon: "💠" };
+    if (rp >= 1300) return { name: "Gold", icon: "🥇" };
+    if (rp >= 1100) return { name: "Silver", icon: "🥈" };
+    return { name: "Bronze", icon: "🥉" };
+  }
+
+  /* ---------- 2. PROFILE CIRCLE AVATAR, LEVEL SYNC & MISSION FIXES ---------- */
+  function fixProfileScreen() {
+    const profileView = document.getElementById("ppViewProfile");
+    let rawXp = 0;
+    try {
+      rawXp = Math.max(0, Math.floor(Number(JSON.parse(localStorage.getItem(SOCIAL_KEY) || "{}").xp) || 0));
+    } catch {}
+
+    const info = typeof window.ppGetLevelInfo === "function"
+      ? window.ppGetLevelInfo(rawXp)
+      : { level: 1, currentStepXp: rawXp, stepCost: 200, remainingXp: 200 - rawXp, pct: 10 };
+
+    /* Sync top header LVL badge to the exact incremental level */
+    document.querySelectorAll("header *, .pp-topbar *").forEach((el) => {
+      if (el.children.length === 0 && /^LVL\s+\d+$/i.test(el.textContent.trim())) {
+        el.textContent = `LVL ${info.level}`;
+      }
+    });
+
+    if (!profileView) return;
+
+    /* Sync Profile Level subtitle & progress bar */
+    profileView.querySelectorAll("*").forEach((el) => {
+      if (el.children.length === 0 && /^Level\s+\d+\s+•/i.test(el.textContent.trim())) {
+        el.textContent = `Level ${info.level} • ${rawXp.toLocaleString()} XP`;
+      }
+    });
+
+    const metaRow = document.getElementById("pplCleanXpMeta");
+    if (metaRow) {
+      metaRow.innerHTML = `
+        <span>${info.currentStepXp.toLocaleString()} / ${info.stepCost.toLocaleString()} XP to LVL ${info.level + 1}</span>
+        <span style="color:var(--pp-accent, #10b981);">${info.remainingXp.toLocaleString()} XP left</span>
+      `;
+    }
+
+    /* Fix mission XP columns so "+100 XP" never wraps vertically */
+    let dailyDone = 0;
+    try {
+      const today = new Date().toISOString().slice(0, 10);
+      const dSt = JSON.parse(localStorage.getItem("pp_daily_run_v2") || "{}");
+      if (dSt.date === today) dailyDone = Math.min(5, Number(dSt.index) || 0);
+    } catch {}
+
+    profileView.querySelectorAll("*").forEach((el) => {
+      const txt = (el.textContent || "").trim();
+      if (el.children.length === 0 && /^\+\d+\s*XP$/i.test(txt)) {
+        el.classList.add("ppm-xp-nowrap");
+      }
+      if (el.children.length === 0 && /Complete Today's 10-Item Daily Challenge/i.test(txt)) {
+        el.textContent = "Complete Today's 5-Item Daily Challenge";
+      }
+      if (el.children.length === 0 && /^In Progress \(\d+\/10\)$/i.test(txt)) {
+        el.textContent = dailyDone >= 5 ? "Completed (5/5)" : `In Progress (${dailyDone}/5)`;
+      }
+    });
+  }
+
+  /* ---------- 3. RENAME FRIENDS -> SOCIAL & ADD RANKED ARENA + HOME RANKED BUTTON ---------- */
+  function setupSocialAndRanked() {
+    /* Rename "Friends" nav tab label to "Social" */
+    const friendsNav = document.querySelector('[data-tab="ppViewFriends"]');
+    if (friendsNav) {
+      friendsNav.querySelectorAll("*").forEach((el) => {
+        if (el.children.length === 0 && /^friends$/i.test(el.textContent.trim())) {
+          el.textContent = "Social";
+        }
+      });
+    }
+
+    /* Add "Play Ranked Match" button on Home screen */
+    const quickRow = document.getElementById("pphCleanQuickRow");
+    if (quickRow && !document.getElementById("pphQuickCluster")) {
+      const cluster = document.createElement("div");
+      cluster.id = "pphQuickCluster";
+      cluster.className = "pph-quick-cluster";
+      quickRow.parentNode.insertBefore(cluster, quickRow);
+      cluster.appendChild(quickRow);
+
+      const rankedHomeBtn = document.createElement("button");
+      rankedHomeBtn.type = "button";
+      rankedHomeBtn.id = "pphLaunchRankedBtn";
+      rankedHomeBtn.className = "pph-ranked-home-btn";
+      rankedHomeBtn.innerHTML = `<span>🏆 Play Ranked Match</span>`;
+      cluster.appendChild(rankedHomeBtn);
+
+      rankedHomeBtn.onclick = () => startRankedMatch();
+    }
+
+    /* Inject Ranked Arena card at the top of the Social tab (#ppViewFriends) */
+    const socialView = document.getElementById("ppViewFriends");
+    if (socialView && !document.getElementById("pprRankedArenaCard")) {
+      const rSt = getRankedState();
+      const tier = getRankTier(rSt.rp);
+      const card = document.createElement("div");
+      card.id = "pprRankedArenaCard";
+      card.className = "ppr-ranked-card";
+      card.innerHTML = `
+        <div class="ppr-top-row">
+          <div>
+            <div style="font-size:1.05rem; font-weight:900; color:var(--pp-text, #fff);">Ranked Arena</div>
+            <div style="font-size:0.76rem; color:var(--pp-muted, #94a3b8);">5-round competitive match • Win RP & climb tiers</div>
+          </div>
+          <span class="ppr-tier-badge" id="pprTierBadge">${tier.icon} ${tier.name}</span>
+        </div>
+        <div class="ppr-stats-grid">
+          <div class="ppr-stat-cell">
+            <div class="ppr-stat-val" id="pprRpVal" style="color:#fde047;">${rSt.rp.toLocaleString()} RP</div>
+            <div class="ppr-stat-lbl">Rating</div>
+          </div>
+          <div class="ppr-stat-cell">
+            <div class="ppr-stat-val" id="pprRecordVal">${rSt.wins}W - ${rSt.losses}L</div>
+            <div class="ppr-stat-lbl">Record</div>
+          </div>
+          <div class="ppr-stat-cell">
+            <div class="ppr-stat-val" style="color:#34d399;">5 Rounds</div>
+            <div class="ppr-stat-lbl">Format</div>
+          </div>
+        </div>
+        <button type="button" class="ppr-play-btn" id="pprStartRankedBtn">Play Ranked Match</button>
+      `;
+      socialView.prepend(card);
+      document.getElementById("pprStartRankedBtn").onclick = () => startRankedMatch();
+    }
+  }
+
+  function refreshRankedCardUI() {
+    const rSt = getRankedState();
+    const tier = getRankTier(rSt.rp);
+    const badge = document.getElementById("pprTierBadge");
+    const rpEl = document.getElementById("pprRpVal");
+    const recEl = document.getElementById("pprRecordVal");
+    if (badge) badge.textContent = `${tier.icon} ${tier.name}`;
+    if (rpEl) rpEl.textContent = `${rSt.rp.toLocaleString()} RP`;
+    if (recEl) recEl.textContent = `${rSt.wins}W - ${rSt.losses}L`;
+  }
+
+  /* ---------- 4. ORIGINAL-STYLE GAMEPLAY CARD & CUSTOM SLIDER ---------- */
+  function getCategoryArtworkSvg(cat) {
+    const c = (cat || "").toLowerCase();
+    if (/food|drink|dining|grocer/.test(c)) {
+      return `<svg width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 11h18M5 11a7 7 0 0 1 14 0M4 15h16a1 1 0 0 1 1 1v1a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-1a1 1 0 0 1 1-1Z"/></svg>`;
+    }
+    if (/tech|gadget|electronic|computer/.test(c)) {
+      return `<svg width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><path d="M9 1v3M15 1v3M9 20v3M15 20v3M20 9h3M20 14h3M1 9h3M1 14h3"/></svg>`;
+    }
+    if (/car|auto|vehicle|luxury|watch/.test(c)) {
+      return `<svg width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 17H3v-5l2-5h14l2 5v5h-2"/><circle cx="7.5" cy="17.5" r="2.5"/><circle cx="16.5" cy="17.5" r="2.5"/></svg>`;
+    }
+    return `<svg width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M3.6 9h16.8M3.6 15h16.8M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>`;
+  }
+
+  function getCatScale(item) {
+    const cat = ((item && item.category) || "").toLowerCase();
+    const actual = Math.max(1, Number(item && item.price) || 100);
+    let min = 1, max = 10000;
+    if (/food|drink|snack|grocer|dining|restaurant|coffee|beverage/.test(cat)) { min = 1; max = 1000; }
+    else if (/book|toy|game|apparel|cloth|fashion|shoe|sneaker|beauty|home|kitchen|sport/.test(cat)) { min = 1; max = 5000; }
+    else if (/tech|electronic|gadget|phone|computer|audio|camera/.test(cat)) { min = 10; max = 25000; }
+    else if (/car|auto|vehicle|motorcycle|boat|watch|jewelry|luxury|art|collectible/.test(cat)) { min = 500; max = 1000000; }
+    else if (/real estate|house|mansion|property|yacht|jet|aircraft|island/.test(cat)) { min = 50000; max = 250000000; }
+    else if (/world|space|stat|company|brand|billion|mega|landmark/.test(cat)) { min = 1000000; max = 10000000000; }
+    else if (actual <= 1000) { min = 1; max = 1000; }
+    else if (actual <= 25000) { min = 10; max = 25000; }
+    else if (actual <= 1000000) { min = 500; max = 1000000; }
+    else if (actual <= 250000000) { min = 50000; max = 250000000; }
+    else { min = 1000000; max = 10000000000; }
+    while (actual < min && min > 1) min = Math.max(1, Math.floor(min / 10));
+    while (actual > max) max *= 10;
+    return { min, max };
+  }
+
+  function smartRound(raw) {
+    if (raw < 25) return Math.max(1, Math.round(raw));
+    if (raw < 100) return Math.round(raw / 5) * 5;
+    if (raw < 1000) return Math.round(raw / 10) * 10;
+    if (raw < 10000) return Math.round(raw / 100) * 100;
+    if (raw < 100000) return Math.round(raw / 1000) * 1000;
+    if (raw < 1000000) return Math.round(raw / 10000) * 10000;
+    if (raw < 10000000) return Math.round(raw / 100000) * 100000;
+    if (raw < 100000000) return Math.round(raw / 1000000) * 1000000;
+    if (raw < 1000000000) return Math.round(raw / 10000000) * 10000000;
+    return Math.round(raw / 50000000) * 50000000;
+  }
+
+  function posToPrice(pos, scale) {
+    const t = Math.max(0, Math.min(1000, Number(pos))) / 1000;
+    const raw = scale.max <= 2000
+      ? scale.min + (scale.max - scale.min) * t
+      : scale.min * Math.pow(scale.max / scale.min, t);
+    return Math.max(scale.min, Math.min(scale.max, smartRound(raw)));
+  }
+
+  function formatMillionBillion(num) {
+    if (num >= 1e9) return (num / 1e9).toFixed(2).replace(/\.?0+$/, "") + " Billion";
+    if (num >= 1e6) return (num / 1e6).toFixed(2).replace(/\.?0+$/, "") + " Million";
+    return "";
+  }
+
+  function accColor(acc) {
+    return acc >= 80 ? "#10b981" : acc >= 50 ? "#eab308" : "#ef4444";
+  }
+
+  async function tryLoadWikiPhoto(item, boxEl) {
+    if (!boxEl || !item) return;
+    const candidates = [item.wiki, item.title, (item.title || "").split("(")[0].trim()].filter(Boolean);
+    for (const query of candidates) {
+      try {
+        const slug = encodeURIComponent(query.replace(/\s+/g, "_"));
+        const res = await fetch(`https://en.wikipedia.org/api/rest_v1/page/summary/${slug}`);
+        if (!res.ok) continue;
+        const data = await res.json();
+        const src = data?.thumbnail?.source || "";
+        if (src && !/(svg|flag|logo|icon|map)/i.test(src)) {
+          boxEl.innerHTML = `<img src="${src}" alt="" />`;
+          return;
+        }
+      } catch {}
+    }
+  }
+
+  function startRankedMatch() {
+    document.querySelector('[data-tab="ppViewPlay"]')?.click();
+    setTimeout(() => {
+      const rSt = getRankedState();
+      const rivalNames = ["ApexPricer", "VaultHunter", "TagSniper", "ScaleKing", "MarketHawk", "PriceViper"];
+      const rivalName = rivalNames[Math.floor(Math.random() * rivalNames.length)];
+      const baseSkill = Math.min(4300, Math.max(2400, 2200 + rSt.rp * 1.1));
+      const rivalScore = Math.round((baseSkill + (Math.random() * 900 - 450)) / 10) * 10;
+
+      launchOriginalStyledStage({
+        label: `RANKED • VS ${rivalName.toUpperCase()}`,
+        category: "All",
+        rounds: 5,
+        rule: "ranked",
+        rivalName,
+        rivalScore
+      });
+    }, 40);
+  }
+
+  function launchOriginalStyledStage(opts) {
+    const playView = document.getElementById("ppViewPlay");
+    const hub = document.getElementById("pp1HubOverview");
+    const stage = document.getElementById("ppPlayStage");
+    if (!playView || !stage) return;
+
+    const rawCatalog = Array.isArray(window.PRICEPOINT_CATALOG) && window.PRICEPOINT_CATALOG.length
+      ? window.PRICEPOINT_CATALOG
+      : [
+          { title: "Porsche 911 GT3 RS", category: "Cars & Luxury", price: 241300, wiki: "Porsche 911 GT3" },
+          { title: "Apple Vision Pro", category: "Tech & Gadgets", price: 3499, wiki: "Apple Vision Pro" },
+          { title: "Omakase Sushi Dinner for Two", category: "Food & Dining", price: 420, wiki: "Omakase" },
+          { title: "Rolex Cosmograph Daytona", category: "Cars & Luxury", price: 32000, wiki: "Rolex Daytona" },
+          { title: "Gulfstream G650ER Private Jet", category: "Real Estate & Mega", price: 65000000, wiki: "Gulfstream G650" }
+        ];
+
+    const valid = rawCatalog.filter((it) => it && Number(it.price) >= 1 && Number(it.price) <= 10000000000);
+    const catFilter = opts.category || "All";
+    const filtered = catFilter === "All"
+      ? valid
+      : valid.filter((it) => {
+          const c = (it.category || "").toLowerCase();
+          if (catFilter === "Food") return /food|drink|snack|grocer|dining|restaurant|coffee/.test(c);
+          if (catFilter === "Tech") return /tech|electronic|gadget|phone|computer|audio|camera/.test(c);
+          if (catFilter === "Cars & Luxury") return /car|auto|vehicle|watch|jewelry|luxury|art/.test(c);
+          if (catFilter === "Mega & Estates") return /real estate|house|mansion|yacht|jet|space|world|mega/.test(c);
+          return true;
+        });
+
+    let deck = [...(filtered.length >= 3 ? filtered : valid)].sort(() => Math.random() - 0.5);
+    const maxRounds = Number(opts.rounds) || 0;
+    const modeType = opts.rule || "relaxed";
+    let round = 1;
+    let score = 0;
+    let accuracies = [];
+    let guess = 500;
+    let scale = { min: 1, max: 1000 };
+    let blitzLeft = 60.0;
+    let timerId = null;
+
+    function closeStage() {
+      if (timerId) clearInterval(timerId);
+      stage.classList.remove("active");
+      stage.innerHTML = "";
+      if (hub) hub.style.display = "block";
+    }
+
+    if (hub) hub.style.display = "none";
+    stage.classList.add("active");
+
+    function finishStage(headline) {
+      if (timerId) clearInterval(timerId);
+      const avg = accuracies.length
+        ? Math.round(accuracies.reduce((a, b) => a + b, 0) / accuracies.length)
+        : 0;
+      const col = accColor(avg);
+
+      let rankedHtml = "";
+      if (modeType === "ranked") {
+        const rSt = getRankedState();
+        const won = score >= (opts.rivalScore || 0);
+        const rpDelta = won ? Math.max(22, Math.min(42, Math.round((score - opts.rivalScore) / 35) + 25)) : -18;
+        rSt.rp = Math.max(0, rSt.rp + rpDelta);
+        if (won) rSt.wins += 1;
+        else rSt.losses += 1;
+        saveRankedState(rSt);
+        refreshRankedCardUI();
+
+        const newTier = getRankTier(rSt.rp);
+        rankedHtml = `
+          <div style="padding:12px; border-radius:14px; background:rgba(0,0,0,0.28); border:1px solid rgba(250,204,21,0.28); margin:12px 0;">
+            <div style="font-size:0.82rem; font-weight:900; color:${won ? "#34d399" : "#ef4444"};">
+              ${won ? `VICTORY VS ${opts.rivalName.toUpperCase()}!` : `DEFEAT VS ${opts.rivalName.toUpperCase()}`}
+            </div>
+            <div style="font-size:0.8rem; color:var(--pp-muted); margin:4px 0;">
+              You: <strong>${score.toLocaleString()} pts</strong> • ${opts.rivalName}: <strong>${opts.rivalScore.toLocaleString()} pts</strong>
+            </div>
+            <div style="font-size:0.95rem; font-weight:900; color:#fde047;">
+              ${rpDelta >= 0 ? `+${rpDelta}` : rpDelta} RP → ${newTier.icon} ${newTier.name} (${rSt.rp.toLocaleString()} RP)
+            </div>
+          </div>
+        `;
+      }
+
+      stage.innerHTML = `
+        <div class="pps-orig-banner">
+          <span>${opts.label}</span>
+          <span>COMPLETE</span>
+        </div>
+        <div class="pps-orig-body" style="text-align:center;">
+          <div style="font-size:0.78rem; font-weight:800; color:${col}; text-transform:uppercase;">${headline}</div>
+          <div style="font-size:2.1rem; font-weight:900; margin:4px 0;">${score.toLocaleString()} <span style="font-size:0.9rem; color:var(--pp-muted);">pts</span></div>
+          <div style="font-size:0.82rem; font-weight:700; color:var(--pp-muted); margin-bottom:10px;">
+            ${accuracies.length} Rounds • <span style="color:${col};">${avg}% Avg Accuracy</span>
+          </div>
+          ${rankedHtml}
+          <button type="button" class="ppc-launch-btn" id="ppsPlayAgainOrigBtn">Play Again</button>
+          <button type="button" class="ppd-btn-secondary" id="ppsBackModesOrigBtn" style="margin-top:8px;">Back to Modes</button>
+        </div>
+      `;
+      document.getElementById("ppsPlayAgainOrigBtn").onclick = () => {
+        if (modeType === "ranked") startRankedMatch();
+        else launchOriginalStyledStage(opts);
+      };
+      document.getElementById("ppsBackModesOrigBtn").onclick = closeStage;
+    }
+
+    if (modeType === "blitz60") {
+      timerId = setInterval(() => {
+        blitzLeft = Math.max(0, blitzLeft - 0.1);
+        const cEl = document.getElementById("ppsOrigRightBanner");
+        if (cEl) cEl.textContent = `⏱ ${blitzLeft.toFixed(1)}s`;
+        if (blitzLeft <= 0) finishStage("60s Time's Up!");
+      }, 100);
+    }
+
+    function renderRound() {
+      if (maxRounds > 0 && round > maxRounds) {
+        finishStage("Match Complete!");
+        return;
+      }
+      if (deck.length === 0) {
+        deck = [...(filtered.length >= 3 ? filtered : valid)].sort(() => Math.random() - 0.5);
+      }
+      const item = deck.pop();
+      scale = getCatScale(item);
+      guess = posToPrice(500, scale);
+
+      if (modeType === "timer15") {
+        if (timerId) clearInterval(timerId);
+        let sec = 15.0;
+        timerId = setInterval(() => {
+          sec = Math.max(0, sec - 0.1);
+          const cEl = document.getElementById("ppsOrigRightBanner");
+          if (cEl) cEl.textContent = `⏱ ${sec.toFixed(1)}s`;
+          if (sec <= 0) {
+            clearInterval(timerId);
+            document.getElementById("ppsOrigLockBtn")?.click();
+          }
+        }, 100);
+      }
+
+      const roundText = maxRounds > 0 ? `${round} / ${maxRounds} • ${score.toLocaleString()} pts` : `Round ${round} • ${score.toLocaleString()} pts`;
+      const rightBannerText = modeType === "blitz60"
+        ? `⏱ ${blitzLeft.toFixed(1)}s`
+        : modeType === "timer15"
+        ? "⏱ 15.0s"
+        : modeType === "ranked"
+        ? `TARGET ${opts.rivalScore.toLocaleString()}`
+        : "PRICE GUESS";
+
+      stage.innerHTML = `
+        <div class="pps-orig-banner">
+          <span>${opts.label}</span>
+          <span id="ppsOrigRightBanner">${rightBannerText}</span>
+        </div>
+        <div class="pps-orig-body">
+          <div class="pps-orig-subbar">
+            <button type="button" class="pps-back" id="ppsOrigBackBtn">← Modes</button>
+            <span class="pps-orig-pill">${item.category || "Item"}</span>
+            <span class="pps-orig-pill">${roundText}</span>
+          </div>
+
+          <div class="pps-orig-media" id="ppsOrigMediaBox">
+            <div class="pps-orig-art">
+              ${getCategoryArtworkSvg(item.category)}
+              <span>${item.category || "Price Guess"}</span>
+            </div>
+          </div>
+
+          <div style="font-size:1.15rem; font-weight:900; line-height:1.25; margin-bottom:10px;">${item.title}</div>
+
+          <div class="pps-orig-readout">
+            <div id="ppsOrigAmt" style="font-size:1.95rem; font-weight:900; letter-spacing:-0.02em;">$${guess.toLocaleString()}</div>
+            <div id="ppsOrigWord" style="display:none; font-size:0.76rem; font-weight:800; color:var(--pp-accent, #10b981); margin-top:2px;"></div>
+          </div>
+
+          <input id="ppsOrigSlider" class="pps-custom-slider" type="range" min="0" max="1000" value="500" />
+
+          <div id="ppsOrigControls">
+            <button type="button" class="ppc-launch-btn" id="ppsOrigLockBtn" style="margin-top:0;">Lock In Guess</button>
+          </div>
+        </div>
+      `;
+
+      document.getElementById("ppsOrigBackBtn").onclick = closeStage;
+      tryLoadWikiPhoto(item, document.getElementById("ppsOrigMediaBox"));
+
+      const slider = document.getElementById("ppsOrigSlider");
+      const amtEl = document.getElementById("ppsOrigAmt");
+      const wordEl = document.getElementById("ppsOrigWord");
+
+      function updateSlider(posVal) {
+        const p = Number(posVal);
+        guess = posToPrice(p, scale);
+        amtEl.textContent = "$" + guess.toLocaleString();
+        const pct = (p / 1000) * 100;
+        slider.style.background = `linear-gradient(90deg, var(--pp-accent, #10b981) ${pct}%, rgba(255,255,255,0.12) ${pct}%)`;
+
+        const big = formatMillionBillion(guess);
+        if (big) {
+          wordEl.textContent = big;
+          wordEl.style.display = "block";
+        } else {
+          wordEl.style.display = "none";
+        }
+      }
+
+      updateSlider(500);
+      slider.oninput = (e) => updateSlider(e.target.value);
+
+      document.getElementById("ppsOrigLockBtn").onclick = () => {
+        if (modeType === "timer15" && timerId) clearInterval(timerId);
+        const actual = Number(item.price);
+        const ratio = Math.min(guess, actual) / Math.max(guess, actual);
+        const acc = Math.round(Math.pow(ratio, 0.65) * 100);
+        const col = accColor(acc);
+        const pts = acc * 10;
+        const xpGain = Math.max(12, Math.round(acc * 0.85));
+
+        score += pts;
+        accuracies.push(acc);
+
+        try {
+          const st = JSON.parse(localStorage.getItem(SOCIAL_KEY) || "{}");
+          st.xp = (Number(st.xp) || 0) + xpGain;
+          st.totalGuesses = (Number(st.totalGuesses) || 0) + 1;
+          if (acc >= 80) st.highAccHits = (Number(st.highAccHits) || 0) + 1;
+          localStorage.setItem(SOCIAL_KEY, JSON.stringify(st));
+        } catch {}
+
+        const failedSurvival =
+          (modeType === "survival50" && acc < 50) ||
+          (modeType === "sudden80" && acc < 80);
+        const isLast = maxRounds > 0 && round >= maxRounds;
+
+        document.getElementById("ppsOrigControls").innerHTML = `
+          <div style="padding:12px; border-radius:14px; background:rgba(0,0,0,0.26); border:1px solid rgba(255,255,255,0.08);">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+              <span style="font-size:0.78rem; color:var(--pp-muted); font-weight:700;">Actual Price</span>
+              <strong style="font-size:1.18rem; color:${col};">$${actual.toLocaleString()}</strong>
+            </div>
+            <div class="pp1-acc-bar"><div class="pp1-acc-fill" style="width:${acc}%; background:${col};"></div></div>
+            <div style="display:flex; justify-content:space-between; font-size:0.78rem; font-weight:800; margin-bottom:10px;">
+              <span style="color:${col};">${acc}% accurate</span>
+              <span style="color:${failedSurvival ? "#ef4444" : "var(--pp-accent)"};">${
+                failedSurvival
+                  ? (modeType === "sudden80" ? "Eliminated (<80%)" : "Streak Ended (<50%)")
+                  : `+${pts} pts • +${xpGain} XP`
+              }</span>
+            </div>
+            <button type="button" class="ppc-launch-btn" id="ppsOrigNextBtn" style="margin-top:0;">
+              ${failedSurvival || isLast ? "See Final Scorecard" : "Next Item →"}
+            </button>
+          </div>
+        `;
+
+        document.getElementById("ppsOrigNextBtn").onclick = () => {
+          if (failedSurvival) {
+            finishStage(modeType === "sudden80" ? "Missed 80% Target!" : "Streak Ended!");
+          } else if (isLast) {
+            finishStage("Match Complete!");
+          } else {
+            round += 1;
+            renderRound();
+          }
+        };
+      };
+    }
+
+    renderRound();
+  }
+
+  /* Override Play tab clicks so every mode launches the restored original card */
+  const playView = document.getElementById("ppViewPlay");
+  if (playView) {
+    playView.addEventListener("click", (e) => {
+      if (e.target.closest("#ppcStartCustomBtn")) {
+        e.stopImmediatePropagation();
+        const cat = document.querySelector("#ppcCatChips .ppc-chip.active")?.dataset.val || "All";
+        const rounds = Number(document.querySelector("#ppcRoundChips .ppc-chip.active")?.dataset.val || 5);
+        const rule = document.querySelector("#ppcRuleChips .ppc-chip.active")?.dataset.val || "relaxed";
+        launchOriginalStyledStage({ label: `CUSTOM • ${cat.toUpperCase()}`, category: cat, rounds, rule });
+        return;
+      }
+
+      const card = e.target.closest("#pp1OpenPriceGuess, #pp1OpenBlitz, #pp1OpenEndless, #pp1OpenDailyFromPlay, .pp1-mode-card");
+      if (!card) return;
+      e.stopImmediatePropagation();
+      const txt = (card.textContent || "").toLowerCase();
+
+      if (card.id === "pp1OpenDailyFromPlay" || txt.includes("daily showdown")) {
+        document.querySelector('[data-tab="ppViewHome"]')?.click();
+        document.getElementById("ppDailyHomeCard")?.scrollIntoView({ behavior: "smooth", block: "center" });
+      } else if (card.id === "pp1OpenBlitz" || txt.includes("60s timed blitz")) {
+        launchOriginalStyledStage({ label: "60S TIMED BLITZ", category: "All", rounds: 0, rule: "blitz60" });
+      } else if (card.id === "pp1OpenEndless" || txt.includes("price survival") || txt.includes("endless streak")) {
+        launchOriginalStyledStage({ label: "PRICE SURVIVAL", category: "All", rounds: 0, rule: "survival50" });
+      } else if (card.id === "pp1OpenPriceGuess" || txt.includes("classic price guess")) {
+        launchOriginalStyledStage({ label: "CLASSIC PRICE GUESS", category: "All", rounds: 0, rule: "relaxed" });
+      }
+    }, true);
+  }
+
+  function syncAllV5() {
+    fixProfileScreen();
+    setupSocialAndRanked();
+  }
+
+  syncAllV5();
+  document.querySelectorAll("[data-tab]").forEach((btn) => {
+    btn.addEventListener("click", () => setTimeout(syncAllV5, 45));
+  });
+})();
+</script>
 </body>
 </html>
