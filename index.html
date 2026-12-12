@@ -2602,5 +2602,185 @@
       renderProPass();
     });
   </script>
+  <script>
+(function applyImageAndSharePatch() {
+  const BAD_CORP_DESC = /\b(company|manufacturer|retailer|fashion house|jeweler|jeweller|conglomerate|corporation|brand|automaker|airline|restaurant chain|holding company|enterprise)\b/i;
+  const BAD_PHOTO_NAME = /(logo|wordmark|icon|flag|map|building|headquarters|hq|store|boutique|flagship|facade|shop|exterior|avenue|street|mall|plaza|office|factory|grave|tomb|plaque|signature)/i;
+
+  const LINE_ICONS = {
+    "Tech": '<rect x="3" y="4" width="18" height="12" rx="2"/><line x1="8" y1="20" x2="16" y2="20"/><line x1="12" y1="16" x2="12" y2="20"/>',
+    "Cars": '<path d="M5 13l2-5h10l2 5"/><rect x="3" y="13" width="18" height="5" rx="2"/><circle cx="7.5" cy="18" r="1.5"/><circle cx="16.5" cy="18" r="1.5"/>',
+    "Fashion": '<path d="M8 4l4 3 4-3 4 4-3 3v9H7v-9L4 8l4-4z"/>',
+    "Companies": '<rect x="4" y="3" width="16" height="18" rx="1"/><line x1="9" y1="8" x2="9" y2="8.01"/><line x1="15" y1="8" x2="15" y2="8.01"/><line x1="9" y1="13" x2="9" y2="13.01"/><line x1="15" y1="13" x2="15" y2="13.01"/>',
+    "Luxury": '<polygon points="12 3 20 9 12 21 4 9 12 3"/><line x1="4" y1="9" x2="20" y2="9"/>',
+    "Everyday": '<path d="M6 7h12l1 13H5L6 7z"/><path d="M9 7V5a3 3 0 0 1 6 0v2"/>',
+    "Collectibles": '<polygon points="12 2 15 8.5 22 9.3 17 14 18.2 21 12 17.8 5.8 21 7 14 2 9.3 9 8.5 12 2"/>',
+    "Sports & Gear": '<circle cx="12" cy="12" r="9"/><path d="M5.6 5.6c3.5 3.5 3.5 9.3 0 12.8"/><path d="M18.4 5.6c-3.5 3.5-3.5 9.3 0 12.8"/>',
+    "Food & Dining": '<path d="M4 11h16a1 1 0 0 1 1 1v1a7 7 0 0 1-7 7h-4a7 7 0 0 1-7-7v-1a1 1 0 0 1 1-1z"/><line x1="8" y1="4" x2="8" y2="8"/><line x1="12" y1="3" x2="12" y2="8"/><line x1="16" y1="4" x2="16" y2="8"/>',
+    "Travel & Experiences": '<circle cx="12" cy="12" r="9"/><line x1="3" y1="12" x2="21" y2="12"/><path d="M12 3a14 14 0 0 1 0 18"/><path d="M12 3a14 14 0 0 0 0 18"/>'
+  };
+
+  function isCleanProductPhoto(url, isCompany) {
+    if (!url || url.endsWith(".svg.png")) return false;
+    if (isCompany) return true;
+    return !BAD_PHOTO_NAME.test(decodeURIComponent(url));
+  }
+
+  const nativeFetch = window.fetch.bind(window);
+  const resolvedCache = {};
+
+  window.fetch = async function patchedFetch(resource, init) {
+    const urlStr = typeof resource === "string" ? resource : (resource && resource.url) || "";
+    const prefix = "https://en.wikipedia.org/api/rest_v1/page/summary/";
+
+    if (!urlStr.startsWith(prefix)) {
+      return nativeFetch(resource, init);
+    }
+
+    if (urlStr in resolvedCache) {
+      return new Response(JSON.stringify(resolvedCache[urlStr]), {
+        status: 200,
+        headers: { "Content-Type": "application/json" }
+      });
+    }
+
+    const slug = decodeURIComponent(urlStr.slice(prefix.length)).replace(/_/g, " ");
+    const catalog = Array.isArray(window.PRICEPOINT_CATALOG) ? window.PRICEPOINT_CATALOG : [];
+    const matchedItem = catalog.find((it) => it.wiki === slug || it.title === slug);
+    const isCompany = matchedItem ? matchedItem.category === "Companies" : false;
+    const searchTitle = (matchedItem ? matchedItem.title : slug).replace(/\s*\([^)]*\)/g, "").trim();
+
+    // 1. Try Wikipedia REST summary and reject corporate/storefront pages
+    try {
+      const res = await nativeFetch(resource, init);
+      if (res.ok) {
+        const data = await res.json();
+        const desc = `${data.description || ""} ${(data.extract || "").slice(0, 140)}`;
+        const isCorpPage = !isCompany && BAD_CORP_DESC.test(desc);
+        const src = data && data.thumbnail && data.thumbnail.source;
+        if (!isCorpPage && isCleanProductPhoto(src, isCompany)) {
+          const payload = { thumbnail: { source: src } };
+          resolvedCache[urlStr] = payload;
+          return new Response(JSON.stringify(payload), {
+            status: 200,
+            headers: { "Content-Type": "application/json" }
+          });
+        }
+      }
+    } catch {}
+
+    // 2. Fallback to Wikipedia search for the specific item
+    try {
+      const searchUrl = `https://en.wikipedia.org/w/api.php?action=query&redirects=1&generator=search&gsrsearch=${encodeURIComponent(searchTitle)}&gsrlimit=5&prop=pageimages|description&piprop=thumbnail&pithumbsize=640&format=json&origin=*`;
+      const res = await nativeFetch(searchUrl);
+      if (res.ok) {
+        const data = await res.json();
+        const pages = data && data.query && data.query.pages ? Object.values(data.query.pages) : [];
+        pages.sort((a, b) => (a.index || 99) - (b.index || 99));
+        const hit = pages.find((p) => {
+          const isCorpPage = !isCompany && BAD_CORP_DESC.test(p.description || "");
+          return !isCorpPage && p.thumbnail && isCleanProductPhoto(p.thumbnail.source, isCompany);
+        });
+        if (hit) {
+          const payload = { thumbnail: { source: hit.thumbnail.source } };
+          resolvedCache[urlStr] = payload;
+          return new Response(JSON.stringify(payload), {
+            status: 200,
+            headers: { "Content-Type": "application/json" }
+          });
+        }
+      }
+    } catch {}
+
+    // 3. Fallback to Wikimedia Commons excluding buildings and stores
+    try {
+      const commonsUrl = `https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrnamespace=6&gsrsearch=${encodeURIComponent(searchTitle + " -building -store -boutique -logo")}&gsrlimit=5&prop=imageinfo&iiprop=url&iiurlwidth=640&format=json&origin=*`;
+      const res = await nativeFetch(commonsUrl);
+      if (res.ok) {
+        const data = await res.json();
+        const pages = data && data.query && data.query.pages ? Object.values(data.query.pages) : [];
+        for (const p of pages) {
+          const info = p.imageinfo && p.imageinfo[0];
+          const thumb = info && (info.thumburl || info.url);
+          if (thumb && /\.(jpe?g|png|webp)(\?|$)/i.test(thumb) && isCleanProductPhoto(thumb, isCompany)) {
+            const payload = { thumbnail: { source: thumb } };
+            resolvedCache[urlStr] = payload;
+            return new Response(JSON.stringify(payload), {
+              status: 200,
+              headers: { "Content-Type": "application/json" }
+            });
+          }
+        }
+      }
+    } catch {}
+
+    resolvedCache[urlStr] = { thumbnail: null };
+    return new Response(JSON.stringify({ thumbnail: null }), {
+      status: 200,
+      headers: { "Content-Type": "application/json" }
+    });
+  };
+
+  // Single-block share helper (no double line breaks so messages never split into two)
+  function shareSingleMessage(scoreLine) {
+    const shareUrl = window.location.origin + window.location.pathname;
+    const singleLineText = `${scoreLine} | Play PricePoint: ${shareUrl}`;
+    const toast = document.getElementById("toastBanner");
+
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(singleLineText).catch(() => {});
+    }
+    if (toast) {
+      toast.textContent = "Copied single-block challenge link!";
+      toast.classList.add("show");
+      setTimeout(() => toast.classList.remove("show"), 2600);
+    }
+  }
+
+  // Enhance fallbacks with line graphics & attach single-block Share buttons
+  function enhanceUiElements() {
+    document.querySelectorAll(".photo-fallback").forEach((el) => {
+      if (el.dataset.iconApplied) return;
+      const cat = el.textContent.trim();
+      const paths = LINE_ICONS[cat] || LINE_ICONS["Everyday"];
+      el.dataset.iconApplied = "true";
+      el.innerHTML = `
+        <div style="display:flex; flex-direction:column; align-items:center; gap:8px;">
+          <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">${paths}</svg>
+          <span>${cat}</span>
+        </div>
+      `;
+    });
+
+    const playAgainBtn = document.getElementById("btnPlayAgain");
+    if (playAgainBtn && !document.getElementById("btnShareSingleBlock")) {
+      const shareBtn = document.createElement("button");
+      shareBtn.id = "btnShareSingleBlock";
+      shareBtn.textContent = "Share Result";
+      shareBtn.onclick = () => {
+        const hudScore = (document.getElementById("hudScore")?.textContent || "0").trim();
+        shareSingleMessage(`PricePoint Score: ${hudScore} / 5,000`);
+      };
+      playAgainBtn.parentElement.appendChild(shareBtn);
+    }
+
+    const copyCodeBtn = document.getElementById("btnCopyFriendCode");
+    if (copyCodeBtn && !document.getElementById("btnShareInviteBlock")) {
+      const inviteBtn = document.createElement("button");
+      inviteBtn.id = "btnShareInviteBlock";
+      inviteBtn.textContent = "Share Link";
+      inviteBtn.onclick = () => {
+        const code = (document.getElementById("myFriendCodeText")?.textContent || "").trim();
+        shareSingleMessage(`Add me on PricePoint (${code})`);
+      };
+      copyCodeBtn.parentElement.appendChild(inviteBtn);
+    }
+  }
+
+  const observer = new MutationObserver(enhanceUiElements);
+  observer.observe(document.body, { childList: true, subtree: true });
+  enhanceUiElements();
+})();
+</script>
 </body>
 </html>
