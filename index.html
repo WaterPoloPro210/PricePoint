@@ -5298,5 +5298,2465 @@ const RTDB_URL = "https://pricepoint-game-default-rtdb.firebaseio.com/";
   };
 })();
 </script>
+  <script>
+(function fixNewTabsAndStayInPlay() {
+  /* 1. Stop Safari from opening new browser tabs on card/button taps */
+  document.querySelectorAll('base[target="_blank"]').forEach((b) => b.remove());
+
+  document.addEventListener("click", (e) => {
+    const link = e.target.closest("a");
+    if (!link) return;
+
+    const href = (link.getAttribute("href") || "").trim();
+    const isDummyLink = !href || href === "#" || href.startsWith("javascript:");
+    const isSameOrigin = link.origin === window.location.origin;
+
+    if (isDummyLink) {
+      e.preventDefault();
+      link.removeAttribute("target");
+      return;
+    }
+
+    if (link.target === "_blank" && (isSameOrigin || link.closest(".pp-hl-card, #ppAppShell"))) {
+      link.removeAttribute("target");
+    }
+  }, true);
+
+  /* 2. Keep Play modes & categories inside the Play tab instead of jumping to Home */
+  const playView = document.getElementById("ppViewPlay");
+  const homeView = document.getElementById("ppViewHome");
+  const arenaCard = document.getElementById("ppArenaCard");
+  const hubOverview = document.getElementById("pp1HubOverview");
+  const pgArena = document.getElementById("pp1PriceGuessArena");
+
+  if (!playView || !homeView || !arenaCard || !hubOverview) return;
+
+  const homeAnchor = document.createComment("ppArenaHomeAnchor");
+  arenaCard.parentNode.insertBefore(homeAnchor, arenaCard);
+
+  let inlineWrap = document.getElementById("pp1InlineArenaWrap");
+  if (!inlineWrap) {
+    inlineWrap = document.createElement("div");
+    inlineWrap.id = "pp1InlineArenaWrap";
+    inlineWrap.style.display = "none";
+    inlineWrap.innerHTML = `
+      <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:10px;">
+        <button class="pp-btn-sm" id="pp1InlineBackBtn">← All Modes</button>
+        <span class="pp-stat-pill" id="pp1InlineModeTag">Higher or Lower</span>
+      </div>
+      <div id="pp1InlineArenaSlot"></div>
+    `;
+    playView.insertBefore(inlineWrap, hubOverview);
+  }
+
+  function restoreArenaToHome() {
+    if (homeAnchor.parentNode && arenaCard.parentNode !== homeAnchor.parentNode) {
+      homeAnchor.parentNode.insertBefore(arenaCard, homeAnchor.nextSibling);
+    }
+    inlineWrap.style.display = "none";
+  }
+
+  function openArenaInsidePlay(modeLabel, onReady) {
+    hubOverview.style.display = "none";
+    if (pgArena) pgArena.style.display = "none";
+    inlineWrap.style.display = "block";
+    document.getElementById("pp1InlineModeTag").textContent = modeLabel;
+    document.getElementById("pp1InlineArenaSlot").appendChild(arenaCard);
+    if (typeof onReady === "function") onReady();
+  }
+
+  document.getElementById("pp1InlineBackBtn").onclick = () => {
+    restoreArenaToHome();
+    hubOverview.style.display = "block";
+  };
+
+  /* Restore arena cleanly whenever the user taps the Home bottom tab */
+  document.querySelector('[data-tab="ppViewHome"]')?.addEventListener("click", () => {
+    restoreArenaToHome();
+  }, true);
+
+  /* Re-bind Play tab cards & categories so they stay right inside Play */
+  const blitzBtn = document.getElementById("pp1OpenBlitz");
+  if (blitzBtn) {
+    const newBlitz = blitzBtn.cloneNode(true);
+    blitzBtn.replaceWith(newBlitz);
+    newBlitz.onclick = () => {
+      openArenaInsidePlay("60s Timed Blitz", () => {
+        const existingBar = document.getElementById("pp1BlitzTimerBar");
+        if (existingBar) existingBar.remove();
+        const bar = document.createElement("div");
+        bar.id = "pp1BlitzTimerBar";
+        bar.className = "pp1-blitz-bar";
+        bar.innerHTML = `<span>60s TIMED BLITZ</span><span id="pp1BlitzClock">60.0s</span>`;
+        arenaCard.insertBefore(bar, arenaCard.firstChild);
+
+        let timeLeft = 60.0;
+        const timer = setInterval(() => {
+          timeLeft = Math.max(0, timeLeft - 0.1);
+          const clock = document.getElementById("pp1BlitzClock");
+          if (clock) clock.textContent = timeLeft.toFixed(1) + "s";
+          if (timeLeft <= 0) {
+            clearInterval(timer);
+            if (clock) clock.textContent = "TIME UP!";
+            setTimeout(() => bar.remove(), 3000);
+          }
+        }, 100);
+      });
+    };
+  }
+
+  const endlessBtn = document.getElementById("pp1OpenEndless");
+  if (endlessBtn) {
+    const newEndless = endlessBtn.cloneNode(true);
+    endlessBtn.replaceWith(newEndless);
+    newEndless.onclick = () => openArenaInsidePlay("Endless Streak");
+  }
+
+  const dailyBtn = document.getElementById("pp1OpenDailyFromPlay");
+  if (dailyBtn) {
+    const newDaily = dailyBtn.cloneNode(true);
+    dailyBtn.replaceWith(newDaily);
+    newDaily.onclick = () => {
+      openArenaInsidePlay("Daily Showdown", () => {
+        document.getElementById("ppStartDailyBtn")?.click();
+      });
+    };
+  }
+
+  document.querySelectorAll("#pp1CatGrid .pp1-cat-tile").forEach((tile) => {
+    const label = tile.textContent.trim();
+    const newTile = tile.cloneNode(true);
+    tile.replaceWith(newTile);
+    newTile.onclick = () => {
+      openArenaInsidePlay(label, () => {
+        const storyMatch = Array.from(document.querySelectorAll(".pp-story-item")).find(
+          (el) => el.textContent.trim().toLowerCase().includes(label.split(" ")[0].toLowerCase())
+        );
+        if (storyMatch) storyMatch.click();
+      });
+    };
+  });
+})();
+</script>
+  <script>
+(function switchToPurePriceGuess() {
+  /* 1. Hide all Higher/Lower UI on Home & Play (kept intact underneath in case you ever want it back) */
+  const hideSelectors = [
+    "#ppArenaCard",
+    ".pp-stories-row",
+    ".pp-story-scroll",
+    "#pp1InlineArenaWrap",
+    "#pp1PriceGuessArena"
+  ];
+  hideSelectors.forEach((sel) => {
+    document.querySelectorAll(sel).forEach((el) => {
+      el.style.display = "none";
+    });
+  });
+
+  if (document.getElementById("ppPureArena")) return;
+
+  /* 2. Clean Styles for Pure Price Guess Arena */
+  const style = document.createElement("style");
+  style.textContent = `
+    .ppg-card {
+      background: var(--pp-surface);
+      border: 1.5px solid var(--pp-border);
+      border-radius: 22px;
+      overflow: hidden;
+      box-shadow: var(--pp-shadow);
+      margin-bottom: 14px;
+    }
+    .ppg-media {
+      height: 205px;
+      background: var(--pp-surface-2);
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+    .ppg-media img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: none;
+    }
+    .ppg-placeholder {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      color: var(--pp-muted);
+      font-size: 0.78rem;
+      font-weight: 700;
+    }
+    .ppg-top-pill {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      background: rgba(15, 23, 42, 0.74);
+      backdrop-filter: blur(8px);
+      color: #ffffff;
+      font-size: 0.72rem;
+      font-weight: 800;
+      padding: 5px 10px;
+      border-radius: 999px;
+      letter-spacing: 0.02em;
+    }
+    .ppg-score-pill {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      background: rgba(15, 23, 42, 0.74);
+      backdrop-filter: blur(8px);
+      color: #ffffff;
+      font-size: 0.74rem;
+      font-weight: 800;
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-variant-numeric: tabular-nums;
+    }
+    .ppg-body {
+      padding: 16px;
+    }
+    .ppg-title {
+      font-size: 1.16rem;
+      font-weight: 800;
+      color: var(--pp-text);
+      line-height: 1.25;
+    }
+    .ppg-sub {
+      font-size: 0.8rem;
+      color: var(--pp-muted);
+      margin-top: 3px;
+    }
+    .ppg-readout {
+      background: var(--pp-surface-2);
+      border: 1px solid var(--pp-border);
+      border-radius: 16px;
+      padding: 13px;
+      text-align: center;
+      margin: 13px 0 11px;
+    }
+    .ppg-amount {
+      font-size: 1.9rem;
+      font-weight: 900;
+      letter-spacing: -0.03em;
+      color: var(--pp-accent);
+      font-variant-numeric: tabular-nums;
+    }
+    .ppg-words {
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--pp-muted);
+      margin-top: 2px;
+    }
+    .ppg-blitz-strip {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      background: rgba(239, 68, 68, 0.12);
+      border-bottom: 1px solid rgba(239, 68, 68, 0.25);
+      color: var(--pp-red);
+      padding: 8px 14px;
+      font-size: 0.8rem;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+    }
+  `;
+  document.head.appendChild(style);
+
+  /* 3. Build Unified Price Guess Arena */
+  const arena = document.createElement("div");
+  arena.id = "ppPureArena";
+  arena.innerHTML = `
+    <div id="ppgPlayHeader" style="display:none; align-items:center; justify-content:space-between; margin-bottom:10px;">
+      <button class="pp-btn-sm" id="ppgBackToHubBtn">← All Modes</button>
+      <span class="pp-stat-pill" id="ppgModeBadge">Classic Price Guess</span>
+    </div>
+
+    <div class="ppg-card">
+      <div class="ppg-blitz-strip" id="ppgBlitzStrip">
+        <span id="ppgBlitzLabel">60s PRICE BLITZ</span>
+        <span id="ppgBlitzClock">60.0s</span>
+      </div>
+
+      <div class="ppg-media">
+        <span class="ppg-top-pill" id="ppgCatBadge">Category</span>
+        <span class="ppg-score-pill" id="ppgScoreBadge">Round 1 • 0 pts</span>
+        <img id="ppgImg" alt="Item photo" />
+        <div class="ppg-placeholder" id="ppgPlaceholder">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="2" x2="12" y2="22"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+          <span>Estimate the Retail Price</span>
+        </div>
+      </div>
+
+      <div class="ppg-body">
+        <div class="ppg-title" id="ppgTitle">Loading item...</div>
+        <div class="ppg-sub" id="ppgSub">Drag the scale slider below to lock in your price</div>
+
+        <div class="ppg-readout">
+          <div class="ppg-amount" id="ppgAmount">$500</div>
+          <div class="ppg-words" id="ppgWords">Five Hundred Dollars</div>
+        </div>
+
+        <div id="ppgControls">
+          <div class="pp1-slider-wrap">
+            <input type="range" class="pp1-range" id="ppgSlider" min="0" max="1000" value="360" step="1" />
+            <div class="pp1-scale-ticks">
+              <span>$1</span>
+              <span>$100</span>
+              <span>$10K</span>
+              <span>$1M</span>
+              <span>$50M</span>
+            </div>
+          </div>
+
+          <div class="pp1-nudge-row">
+            <button class="pp1-nudge-btn" data-ppg-nudge="0.85">-15%</button>
+            <button class="pp1-nudge-btn" data-ppg-nudge="0.97">-3%</button>
+            <button class="pp1-nudge-btn" data-ppg-nudge="1.03">+3%</button>
+            <button class="pp1-nudge-btn" data-ppg-nudge="1.15">+15%</button>
+          </div>
+
+          <button class="pp1-submit-btn" id="ppgLockBtn">Lock In Price Guess</button>
+        </div>
+
+        <div id="ppgResultBox" class="pp1-result-box" style="display:none;"></div>
+      </div>
+    </div>
+  `;
+
+  /* 4. Dock Arena on Home by Default (right where Higher/Lower used to sit) */
+  const homeView = document.getElementById("ppViewHome");
+  const oldArena = document.getElementById("ppArenaCard");
+  const homeDock = document.createElement("div");
+  homeDock.id = "ppgHomeDock";
+
+  if (oldArena && oldArena.parentNode) {
+    oldArena.parentNode.insertBefore(homeDock, oldArena);
+  } else if (homeView) {
+    homeView.insertBefore(homeDock, homeView.children[1] || null);
+  }
+  homeDock.appendChild(arena);
+
+  /* 5. Logarithmic Slider Math & Big-Number Words */
+  const MIN_PRICE = 1;
+  const MAX_PRICE = 50000000;
+
+  function posToPrice(pos) {
+    const t = Math.max(0, Math.min(1000, Number(pos))) / 1000;
+    const raw = MIN_PRICE * Math.pow(MAX_PRICE / MIN_PRICE, t);
+    if (raw < 20) return Math.round(raw);
+    if (raw < 200) return Math.round(raw / 5) * 5;
+    if (raw < 2000) return Math.round(raw / 25) * 25;
+    if (raw < 25000) return Math.round(raw / 250) * 250;
+    if (raw < 250000) return Math.round(raw / 2500) * 2500;
+    if (raw < 2500000) return Math.round(raw / 25000) * 25000;
+    return Math.round(raw / 250000) * 250000;
+  }
+
+  function priceToPos(price) {
+    const clamped = Math.max(MIN_PRICE, Math.min(MAX_PRICE, price));
+    const t = Math.log(clamped / MIN_PRICE) / Math.log(MAX_PRICE / MIN_PRICE);
+    return Math.round(t * 1000);
+  }
+
+  function bigWords(num) {
+    if (num >= 1e9) return (num / 1e9).toFixed(2).replace(/\.00$/, "") + " Billion Dollars";
+    if (num >= 1e6) return (num / 1e6).toFixed(2).replace(/\.00$/, "") + " Million Dollars";
+    if (num >= 1e3) return (num / 1e3).toFixed(1).replace(/\.0$/, "") + " Thousand Dollars";
+    return num.toLocaleString() + (num === 1 ? " Dollar" : " Dollars");
+  }
+
+  /* 6. Game State & Modes (Classic, 60s Blitz, Survival 70%+, Daily 10, Category Decks) */
+  let mode = "classic"; // classic | blitz | survival | daily | category
+  let activeCategory = null;
+  let deck = [];
+  let currentItem = null;
+  let round = 1;
+  let score = 0;
+  let currentGuess = 500;
+  let blitzTimer = null;
+
+  function setGuess(val) {
+    currentGuess = Math.max(MIN_PRICE, Math.min(MAX_PRICE, Math.round(val)));
+    document.getElementById("ppgSlider").value = priceToPos(currentGuess);
+    document.getElementById("ppgAmount").textContent = "$" + currentGuess.toLocaleString();
+    document.getElementById("ppgWords").textContent = bigWords(currentGuess);
+  }
+
+  function getCatalog() {
+    const raw = Array.isArray(window.PRICEPOINT_CATALOG) ? window.PRICEPOINT_CATALOG : [];
+    return raw.filter((it) => it && Number(it.price) >= MIN_PRICE && Number(it.price) <= MAX_PRICE);
+  }
+
+  function buildDailySeededDeck() {
+    const all = getCatalog();
+    const dayStr = new Date().toISOString().slice(0, 10);
+    let seed = 0;
+    for (let i = 0; i < dayStr.length; i++) seed = (seed * 31 + dayStr.charCodeAt(i)) % 2147483647;
+    if (seed <= 0) seed = 1337;
+    const rng = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    return [...all].sort(() => rng() - 0.5).slice(0, 10);
+  }
+
+  function refillDeck() {
+    const all = getCatalog();
+    if (mode === "daily") {
+      deck = buildDailySeededDeck();
+      return;
+    }
+    const pool = activeCategory
+      ? all.filter((it) => (it.category || "").toLowerCase() === activeCategory.toLowerCase())
+      : all;
+    deck = [...(pool.length ? pool : all)].sort(() => Math.random() - 0.5);
+  }
+
+  async function loadItemPhoto(wikiTitle) {
+    const imgEl = document.getElementById("ppgImg");
+    const phEl = document.getElementById("ppgPlaceholder");
+    imgEl.style.display = "none";
+    phEl.style.display = "flex";
+    if (!wikiTitle) return;
+
+    try {
+      const slug = encodeURIComponent(wikiTitle.replace(/\s+/g, "_"));
+      const res = await fetch(`https://en.wikipedia.org/api/rest_v1/page/summary/${slug}`);
+      if (!res.ok) return;
+      const data = await res.json();
+      const src = data?.thumbnail?.source || "";
+      if (src && !/(svg|flag|logo|icon|map)/i.test(src)) {
+        imgEl.onload = () => {
+          phEl.style.display = "none";
+          imgEl.style.display = "block";
+        };
+        imgEl.src = src;
+      }
+    } catch {}
+  }
+
+  function updateScorePill() {
+    const maxTag = mode === "daily" ? "/10" : "";
+    document.getElementById("ppgScoreBadge").textContent = `Round ${round}${maxTag} • ${score.toLocaleString()} pts`;
+  }
+
+  function nextRound() {
+    if (deck.length === 0) refillDeck();
+    currentItem = deck.pop();
+    if (!currentItem) {
+      setTimeout(nextRound, 250);
+      return;
+    }
+
+    updateScorePill();
+    document.getElementById("ppgCatBadge").textContent = currentItem.category || "Item";
+    document.getElementById("ppgTitle").textContent = currentItem.title;
+    document.getElementById("ppgSub").textContent =
+      mode === "survival"
+        ? "Survival Rule: Score 70%+ accuracy to stay alive"
+        : "Drag the scale slider below to lock in your price";
+
+    document.getElementById("ppgControls").style.display = "block";
+    document.getElementById("ppgResultBox").style.display = "none";
+    setGuess(500);
+    loadItemPhoto(currentItem.wiki || currentItem.title);
+  }
+
+  function saveProgress(xpGain, pts, isDailyEnd) {
+    try {
+      const key = "pp_social_state_v1";
+      const st = JSON.parse(localStorage.getItem(key) || "{}");
+      st.xp = (Number(st.xp) || 0) + xpGain;
+      st.totalGuesses = (Number(st.totalGuesses) || 0) + 1;
+      if (pts >= 600) st.totalWins = (Number(st.totalWins) || 0) + 1;
+      if (isDailyEnd) {
+        st.dailyDate = new Date().toISOString().slice(0, 10);
+        st.dailyScore = score;
+      }
+      localStorage.setItem(key, JSON.stringify(st));
+    } catch {}
+  }
+
+  function startMode(newMode, opts = {}) {
+    if (blitzTimer) clearInterval(blitzTimer);
+    mode = newMode;
+    activeCategory = opts.category || null;
+    round = 1;
+    score = 0;
+    deck = [];
+
+    const playHeader = document.getElementById("ppgPlayHeader");
+    const modeBadge = document.getElementById("ppgModeBadge");
+    const blitzStrip = document.getElementById("ppgBlitzStrip");
+    blitzStrip.style.display = "none";
+
+    const labels = {
+      classic: "Classic Price Guess",
+      blitz: "60s Price Blitz",
+      survival: "Price Survival (70%+)",
+      daily: "Daily 10-Item Challenge",
+      category: activeCategory || "Category Deck"
+    };
+    modeBadge.textContent = labels[mode] || "Price Guess";
+
+    if (opts.inPlayTab) {
+      const playView = document.getElementById("ppViewPlay");
+      const hubOverview = document.getElementById("pp1HubOverview");
+      if (hubOverview) hubOverview.style.display = "none";
+      playHeader.style.display = "flex";
+      playView.insertBefore(arena, playView.firstChild);
+    } else {
+      playHeader.style.display = "none";
+      homeDock.appendChild(arena);
+    }
+
+    if (mode === "blitz") {
+      blitzStrip.style.display = "flex";
+      let timeLeft = 60.0;
+      document.getElementById("ppgBlitzClock").textContent = "60.0s";
+      blitzTimer = setInterval(() => {
+        timeLeft = Math.max(0, timeLeft - 0.1);
+        document.getElementById("ppgBlitzClock").textContent = timeLeft.toFixed(1) + "s";
+        if (timeLeft <= 0) {
+          clearInterval(blitzTimer);
+          document.getElementById("ppgControls").style.display = "none";
+          const resBox = document.getElementById("ppgResultBox");
+          resBox.style.display = "block";
+          resBox.innerHTML = `
+            <div style="text-align:center; padding:6px 0;">
+              <div style="font-size:0.8rem; font-weight:800; color:var(--pp-red);">TIME'S UP!</div>
+              <div style="font-size:1.5rem; font-weight:900; margin:4px 0 12px;">Final Blitz Score: ${score.toLocaleString()} pts</div>
+              <button class="pp1-submit-btn" id="ppgRestartModeBtn">Play 60s Blitz Again</button>
+            </div>
+          `;
+          document.getElementById("ppgRestartModeBtn").onclick = () => startMode("blitz", opts);
+        }
+      }, 100);
+    }
+
+    nextRound();
+  }
+
+  /* 7. Slider, Nudge & Lock-In Listeners */
+  document.getElementById("ppgSlider").addEventListener("input", (e) => {
+    setGuess(posToPrice(e.target.value));
+  });
+
+  document.querySelectorAll("[data-ppg-nudge]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      setGuess(currentGuess * Number(btn.dataset.ppgNudge));
+    });
+  });
+
+  document.getElementById("ppgLockBtn").addEventListener("click", () => {
+    if (!currentItem) return;
+    const actual = Number(currentItem.price);
+    const ratio = Math.min(currentGuess, actual) / Math.max(currentGuess, actual);
+    const accuracy = Math.round(Math.pow(ratio, 0.65) * 100);
+    const pts = accuracy * 10;
+    const xpGain = Math.max(10, Math.round(accuracy * 0.8));
+
+    score += pts;
+    updateScorePill();
+
+    const failedSurvival = mode === "survival" && accuracy < 70;
+    const finishedDaily = mode === "daily" && round >= 10;
+    saveProgress(xpGain, pts, finishedDaily);
+
+    document.getElementById("ppgControls").style.display = "none";
+    const resBox = document.getElementById("ppgResultBox");
+    resBox.style.display = "block";
+
+    let btnLabel = "Next Item";
+    let statusLine = `<span style="color:var(--pp-accent);">+${pts} pts • +${xpGain} XP</span>`;
+
+    if (failedSurvival) {
+      btnLabel = "Try Survival Again";
+      statusLine = `<span style="color:var(--pp-red);">Run Ended (Needed 70%+)</span>`;
+    } else if (finishedDaily) {
+      btnLabel = "Back to Classic Mode";
+      statusLine = `<span style="color:var(--pp-green);">Daily Complete! ${score.toLocaleString()} pts</span>`;
+    }
+
+    resBox.innerHTML = `
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <span style="font-size:0.8rem; color:var(--pp-muted); font-weight:700;">Actual Retail Price</span>
+        <strong style="font-size:1.18rem; color:var(--pp-green);">$${actual.toLocaleString()}</strong>
+      </div>
+      <div class="pp1-acc-bar"><div class="pp1-acc-fill" style="width:${accuracy}%; background:${failedSurvival ? "var(--pp-red)" : "var(--pp-green)"};"></div></div>
+      <div style="display:flex; justify-content:space-between; font-size:0.8rem; font-weight:700; margin-bottom:12px;">
+        <span>Accuracy: ${accuracy}% (Your guess: $${currentGuess.toLocaleString()})</span>
+        ${statusLine}
+      </div>
+      <button class="pp1-submit-btn" id="ppgNextBtn">${btnLabel}</button>
+    `;
+
+    document.getElementById("ppgNextBtn").onclick = () => {
+      const inPlay = arena.parentNode && arena.parentNode.id === "ppViewPlay";
+      if (failedSurvival) {
+        startMode("survival", { inPlayTab: inPlay });
+      } else if (finishedDaily) {
+        startMode("classic", { inPlayTab: inPlay });
+      } else {
+        round += 1;
+        nextRound();
+      }
+    };
+  });
+
+  /* 8. Convert Play Tab Hub & Category Grid to 100% Price Guess (No Higher/Lower) */
+  const hubOverview = document.getElementById("pp1HubOverview");
+  if (hubOverview) {
+    const titleEl = document.getElementById("pp1OpenPriceGuess")?.querySelector(".pp1-mode-title");
+    const descEl = document.getElementById("pp1OpenPriceGuess")?.querySelector(".pp1-mode-desc");
+    if (titleEl) titleEl.textContent = "Classic Price Guess";
+    if (descEl) descEl.textContent = "Relaxed endless scale slider from $1 to $50M";
+
+    const blitzDesc = document.getElementById("pp1OpenBlitz")?.querySelector(".pp1-mode-desc");
+    if (blitzDesc) blitzDesc.textContent = "Guess as many exact prices as you can in 60 seconds";
+
+    const endTitle = document.getElementById("pp1OpenEndless")?.querySelector(".pp1-mode-title");
+    const endDesc = document.getElementById("pp1OpenEndless")?.querySelector(".pp1-mode-desc");
+    if (endTitle) endTitle.textContent = "Price Survival";
+    if (endDesc) endDesc.textContent = "Score 70%+ accuracy every round to keep your streak alive";
+
+    const dailyDesc = document.getElementById("pp1OpenDailyFromPlay")?.querySelector(".pp1-mode-desc");
+    if (dailyDesc) dailyDesc.textContent = "Today's 10-item seeded global price challenge";
+
+    const sectionHeaders = hubOverview.querySelectorAll(".pp-section-head h3");
+    if (sectionHeaders[1]) sectionHeaders[1].textContent = "Price Guess Categories";
+
+    const rebind = (id, fn) => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      const clone = el.cloneNode(true);
+      el.replaceWith(clone);
+      clone.onclick = fn;
+    };
+
+    rebind("pp1OpenPriceGuess", () => startMode("classic", { inPlayTab: true }));
+    rebind("pp1OpenBlitz", () => startMode("blitz", { inPlayTab: true }));
+    rebind("pp1OpenEndless", () => startMode("survival", { inPlayTab: true }));
+    rebind("pp1OpenDailyFromPlay", () => startMode("daily", { inPlayTab: true }));
+
+    /* Populate 2-row category grid directly from real catalog categories (No "All") */
+    const catGrid = document.getElementById("pp1CatGrid");
+    if (catGrid) {
+      const counts = {};
+      getCatalog().forEach((it) => {
+        if (it.category) counts[it.category] = (counts[it.category] || 0) + 1;
+      });
+      const realCats = Object.keys(counts).sort((a, b) => counts[b] - counts[a]);
+      if (realCats.length > 0) {
+        catGrid.innerHTML = "";
+        realCats.forEach((catName) => {
+          const tile = document.createElement("button");
+          tile.className = "pp1-cat-tile";
+          tile.innerHTML = `
+            <div class="pp1-cat-dot">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="2" x2="12" y2="22"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+            </div>
+            <span>${catName}</span>
+          `;
+          tile.onclick = () => startMode("category", { category: catName, inPlayTab: true });
+          catGrid.appendChild(tile);
+        });
+      }
+    }
+  }
+
+  /* Wire Home Daily Challenge button & Play Back button */
+  const dailyHomeBtn = document.getElementById("ppStartDailyBtn");
+  if (dailyHomeBtn) {
+    const cleanDailyBtn = dailyHomeBtn.cloneNode(true);
+    dailyHomeBtn.replaceWith(cleanDailyBtn);
+    cleanDailyBtn.onclick = () => startMode("daily", { inPlayTab: false });
+  }
+
+  document.getElementById("ppgBackToHubBtn").onclick = () => {
+    if (blitzTimer) clearInterval(blitzTimer);
+    const hub = document.getElementById("pp1HubOverview");
+    if (hub) hub.style.display = "block";
+    startMode("classic", { inPlayTab: false });
+  };
+
+  document.querySelector('[data-tab="ppViewHome"]')?.addEventListener("click", () => {
+    if (arena.parentNode !== homeDock) {
+      startMode("classic", { inPlayTab: false });
+    }
+  }, true);
+
+  startMode("classic", { inPlayTab: false });
+})();
+</script>
+  <script>
+(function restoreCleanSlider() {
+  /* Remove previous arena & nudge styles cleanly */
+  document.getElementById("ppPureArena")?.remove();
+  document.querySelectorAll(".pp1-nudge-row").forEach((el) => el.remove());
+
+  const style = document.createElement("style");
+  style.textContent = `
+    .ppv2-card {
+      background: var(--pp-surface);
+      border: 1.5px solid var(--pp-border);
+      border-radius: 22px;
+      overflow: hidden;
+      box-shadow: var(--pp-shadow);
+      margin-bottom: 14px;
+    }
+    .ppv2-media {
+      height: 205px;
+      background: var(--pp-surface-2);
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+    .ppv2-media img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: none;
+    }
+    .ppv2-placeholder {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      color: var(--pp-muted);
+      font-size: 0.78rem;
+      font-weight: 700;
+    }
+    .ppv2-pill-left, .ppv2-pill-right {
+      position: absolute;
+      top: 12px;
+      background: rgba(15, 23, 42, 0.72);
+      backdrop-filter: blur(8px);
+      color: #ffffff;
+      font-size: 0.72rem;
+      font-weight: 800;
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-variant-numeric: tabular-nums;
+    }
+    .ppv2-pill-left { left: 12px; }
+    .ppv2-pill-right { right: 12px; }
+
+    .ppv2-body {
+      padding: 18px 16px 20px;
+    }
+    .ppv2-title {
+      font-size: 1.18rem;
+      font-weight: 800;
+      color: var(--pp-text);
+      line-height: 1.25;
+      text-align: center;
+    }
+    .ppv2-sub {
+      font-size: 0.79rem;
+      color: var(--pp-muted);
+      margin-top: 4px;
+      text-align: center;
+    }
+
+    /* Clean Centered Price Display (No Cluttered Box) */
+    .ppv2-price-display {
+      text-align: center;
+      margin: 18px 0 16px;
+      min-height: 54px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+    .ppv2-amount {
+      font-size: 2.15rem;
+      font-weight: 900;
+      letter-spacing: -0.03em;
+      color: var(--pp-text);
+      font-variant-numeric: tabular-nums;
+      line-height: 1.1;
+    }
+    .ppv2-big-word {
+      display: none;
+      margin-top: 5px;
+      font-size: 0.82rem;
+      font-weight: 800;
+      color: var(--pp-accent);
+      background: rgba(37, 99, 235, 0.1);
+      padding: 3px 10px;
+      border-radius: 999px;
+      letter-spacing: 0.01em;
+    }
+
+    /* Minimalist Smooth Range Slider */
+    .ppv2-slider-area {
+      padding: 4px 2px 16px;
+    }
+    input[type="range"].ppv2-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 8px;
+      border-radius: 999px;
+      background: var(--pp-surface-2);
+      outline: none;
+      cursor: pointer;
+      touch-action: pan-y;
+    }
+    input[type="range"].ppv2-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: #ffffff;
+      border: 3px solid var(--pp-accent);
+      box-shadow: 0 3px 10px rgba(15, 23, 42, 0.22);
+      transition: transform 0.1s ease;
+    }
+    input[type="range"].ppv2-slider:active::-webkit-slider-thumb {
+      transform: scale(1.12);
+    }
+    input[type="range"].ppv2-slider::-moz-range-thumb {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: #ffffff;
+      border: 3px solid var(--pp-accent);
+      box-shadow: 0 3px 10px rgba(15, 23, 42, 0.22);
+    }
+    .ppv2-ticks {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: var(--pp-muted);
+      margin-top: 8px;
+      padding: 0 2px;
+    }
+    .ppv2-btn {
+      width: 100%;
+      padding: 14px;
+      border-radius: 15px;
+      border: none;
+      background: linear-gradient(135deg, var(--pp-accent), var(--pp-accent-2));
+      color: #ffffff;
+      font-size: 0.96rem;
+      font-weight: 800;
+      cursor: pointer;
+      transition: transform 0.12s ease;
+    }
+    .ppv2-btn:active { transform: scale(0.98); }
+  `;
+  document.head.appendChild(style);
+
+  const arena = document.createElement("div");
+  arena.id = "ppPureArenaV2";
+  arena.innerHTML = `
+    <div id="ppv2PlayHeader" style="display:none; align-items:center; justify-content:space-between; margin-bottom:10px;">
+      <button class="pp-btn-sm" id="ppv2BackBtn">← All Modes</button>
+      <span class="pp-stat-pill" id="ppv2ModeBadge">Classic Price Guess</span>
+    </div>
+
+    <div class="ppv2-card">
+      <div class="ppg-blitz-strip" id="ppv2BlitzStrip">
+        <span>60s PRICE BLITZ</span>
+        <span id="ppv2BlitzClock">60.0s</span>
+      </div>
+
+      <div class="ppv2-media">
+        <span class="ppv2-pill-left" id="ppv2CatBadge">Category</span>
+        <span class="ppv2-pill-right" id="ppv2ScoreBadge">Round 1 • 0 pts</span>
+        <img id="ppv2Img" alt="Item preview" />
+        <div class="ppv2-placeholder" id="ppv2Placeholder">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="2" x2="12" y2="22"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+          <span>Slide to guess the price</span>
+        </div>
+      </div>
+
+      <div class="ppv2-body">
+        <div class="ppv2-title" id="ppv2Title">Loading item...</div>
+        <div class="ppv2-sub" id="ppv2Sub">Drag the slider to set your price</div>
+
+        <div class="ppv2-price-display">
+          <div class="ppv2-amount" id="ppv2Amount">$500</div>
+          <div class="ppv2-big-word" id="ppv2BigWord"></div>
+        </div>
+
+        <div id="ppv2Controls">
+          <div class="ppv2-slider-area">
+            <input type="range" class="ppv2-slider" id="ppv2Slider" min="0" max="1000" value="270" step="1" />
+            <div class="ppv2-ticks">
+              <span>$1</span>
+              <span>$1K</span>
+              <span>$1M</span>
+              <span>$1B+</span>
+            </div>
+          </div>
+
+          <button class="ppv2-btn" id="ppv2LockBtn">Guess Price</button>
+        </div>
+
+        <div id="ppv2ResultBox" class="pp1-result-box" style="display:none;"></div>
+      </div>
+    </div>
+  `;
+
+  const homeDock = document.getElementById("ppgHomeDock") || document.getElementById("ppViewHome");
+  if (homeDock) homeDock.prepend(arena);
+
+  /* Logarithmic Scale ($1 to $10B) */
+  const MIN_PRICE = 1;
+  const MAX_PRICE = 10000000000;
+
+  function posToPrice(pos) {
+    const t = Math.max(0, Math.min(1000, Number(pos))) / 1000;
+    const raw = MIN_PRICE * Math.pow(MAX_PRICE / MIN_PRICE, t);
+    if (raw < 20) return Math.round(raw);
+    if (raw < 100) return Math.round(raw / 5) * 5;
+    if (raw < 1000) return Math.round(raw / 10) * 10;
+    if (raw < 10000) return Math.round(raw / 100) * 100;
+    if (raw < 100000) return Math.round(raw / 1000) * 1000;
+    if (raw < 1000000) return Math.round(raw / 10000) * 10000;
+    if (raw < 10000000) return Math.round(raw / 100000) * 100000;
+    if (raw < 100000000) return Math.round(raw / 1000000) * 1000000;
+    if (raw < 1000000000) return Math.round(raw / 10000000) * 10000000;
+    return Math.round(raw / 50000000) * 50000000;
+  }
+
+  function priceToPos(price) {
+    const clamped = Math.max(MIN_PRICE, Math.min(MAX_PRICE, price));
+    const t = Math.log(clamped / MIN_PRICE) / Math.log(MAX_PRICE / MIN_PRICE);
+    return Math.round(t * 1000);
+  }
+
+  function formatMillionBillionOnly(num) {
+    if (num >= 1e9) {
+      const val = (num / 1e9).toFixed(2).replace(/\.?0+$/, "");
+      return `${val} Billion`;
+    }
+    if (num >= 1e6) {
+      const val = (num / 1e6).toFixed(2).replace(/\.?0+$/, "");
+      return `${val} Million`;
+    }
+    return "";
+  }
+
+  let mode = "classic";
+  let activeCategory = null;
+  let deck = [];
+  let currentItem = null;
+  let round = 1;
+  let score = 0;
+  let currentGuess = 500;
+  let blitzTimer = null;
+
+  function paintSliderTrack(pos) {
+    const pct = (pos / 1000) * 100;
+    const slider = document.getElementById("ppv2Slider");
+    if (slider) {
+      slider.style.background = `linear-gradient(90deg, var(--pp-accent) ${pct}%, var(--pp-surface-2) ${pct}%)`;
+    }
+  }
+
+  function setGuess(val) {
+    currentGuess = Math.max(MIN_PRICE, Math.min(MAX_PRICE, Math.round(val)));
+    const pos = priceToPos(currentGuess);
+    const slider = document.getElementById("ppv2Slider");
+    if (slider) slider.value = pos;
+    paintSliderTrack(pos);
+
+    document.getElementById("ppv2Amount").textContent = "$" + currentGuess.toLocaleString();
+
+    const bigLabel = formatMillionBillionOnly(currentGuess);
+    const bigEl = document.getElementById("ppv2BigWord");
+    if (bigLabel) {
+      bigEl.textContent = bigLabel;
+      bigEl.style.display = "inline-block";
+    } else {
+      bigEl.style.display = "none";
+    }
+  }
+
+  function getCatalog() {
+    const raw = Array.isArray(window.PRICEPOINT_CATALOG) ? window.PRICEPOINT_CATALOG : [];
+    return raw.filter((it) => it && Number(it.price) >= MIN_PRICE && Number(it.price) <= MAX_PRICE);
+  }
+
+  function buildDailySeededDeck() {
+    const all = getCatalog();
+    const dayStr = new Date().toISOString().slice(0, 10);
+    let seed = 0;
+    for (let i = 0; i < dayStr.length; i++) seed = (seed * 31 + dayStr.charCodeAt(i)) % 2147483647;
+    if (seed <= 0) seed = 1337;
+    const rng = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    return [...all].sort(() => rng() - 0.5).slice(0, 10);
+  }
+
+  function refillDeck() {
+    const all = getCatalog();
+    if (mode === "daily") {
+      deck = buildDailySeededDeck();
+      return;
+    }
+    const pool = activeCategory
+      ? all.filter((it) => (it.category || "").toLowerCase() === activeCategory.toLowerCase())
+      : all;
+    deck = [...(pool.length ? pool : all)].sort(() => Math.random() - 0.5);
+  }
+
+  async function loadPhoto(wikiTitle) {
+    const imgEl = document.getElementById("ppv2Img");
+    const phEl = document.getElementById("ppv2Placeholder");
+    imgEl.style.display = "none";
+    phEl.style.display = "flex";
+    if (!wikiTitle) return;
+
+    try {
+      const slug = encodeURIComponent(wikiTitle.replace(/\s+/g, "_"));
+      const res = await fetch(`https://en.wikipedia.org/api/rest_v1/page/summary/${slug}`);
+      if (!res.ok) return;
+      const data = await res.json();
+      const src = data?.thumbnail?.source || "";
+      if (src && !/(svg|flag|logo|icon|map)/i.test(src)) {
+        imgEl.onload = () => {
+          phEl.style.display = "none";
+          imgEl.style.display = "block";
+        };
+        imgEl.src = src;
+      }
+    } catch {}
+  }
+
+  function updateScorePill() {
+    const maxTag = mode === "daily" ? "/10" : "";
+    document.getElementById("ppv2ScoreBadge").textContent = `Round ${round}${maxTag} • ${score.toLocaleString()} pts`;
+  }
+
+  function nextRound() {
+    if (deck.length === 0) refillDeck();
+    currentItem = deck.pop();
+    if (!currentItem) {
+      setTimeout(nextRound, 250);
+      return;
+    }
+
+    updateScorePill();
+    document.getElementById("ppv2CatBadge").textContent = currentItem.category || "Item";
+    document.getElementById("ppv2Title").textContent = currentItem.title;
+    document.getElementById("ppv2Sub").textContent =
+      mode === "survival"
+        ? "Score 70%+ accuracy to stay alive"
+        : "Drag the slider to set your price";
+
+    document.getElementById("ppv2Controls").style.display = "block";
+    document.getElementById("ppv2ResultBox").style.display = "none";
+    setGuess(500);
+    loadPhoto(currentItem.wiki || currentItem.title);
+  }
+
+  function saveProgress(xpGain, pts, isDailyEnd) {
+    try {
+      const key = "pp_social_state_v1";
+      const st = JSON.parse(localStorage.getItem(key) || "{}");
+      st.xp = (Number(st.xp) || 0) + xpGain;
+      st.totalGuesses = (Number(st.totalGuesses) || 0) + 1;
+      if (pts >= 600) st.totalWins = (Number(st.totalWins) || 0) + 1;
+      if (isDailyEnd) {
+        st.dailyDate = new Date().toISOString().slice(0, 10);
+        st.dailyScore = score;
+      }
+      localStorage.setItem(key, JSON.stringify(st));
+    } catch {}
+  }
+
+  function startMode(newMode, opts = {}) {
+    if (blitzTimer) clearInterval(blitzTimer);
+    mode = newMode;
+    activeCategory = opts.category || null;
+    round = 1;
+    score = 0;
+    deck = [];
+
+    const playHeader = document.getElementById("ppv2PlayHeader");
+    const modeBadge = document.getElementById("ppv2ModeBadge");
+    const blitzStrip = document.getElementById("ppv2BlitzStrip");
+    blitzStrip.style.display = "none";
+
+    const labels = {
+      classic: "Classic Price Guess",
+      blitz: "60s Price Blitz",
+      survival: "Price Survival (70%+)",
+      daily: "Daily 10-Item Challenge",
+      category: activeCategory || "Category Deck"
+    };
+    modeBadge.textContent = labels[mode] || "Price Guess";
+
+    if (opts.inPlayTab) {
+      const playView = document.getElementById("ppViewPlay");
+      const hubOverview = document.getElementById("pp1HubOverview");
+      if (hubOverview) hubOverview.style.display = "none";
+      playHeader.style.display = "flex";
+      playView.insertBefore(arena, playView.firstChild);
+    } else {
+      playHeader.style.display = "none";
+      if (homeDock) homeDock.prepend(arena);
+    }
+
+    if (mode === "blitz") {
+      blitzStrip.style.display = "flex";
+      let timeLeft = 60.0;
+      document.getElementById("ppv2BlitzClock").textContent = "60.0s";
+      blitzTimer = setInterval(() => {
+        timeLeft = Math.max(0, timeLeft - 0.1);
+        document.getElementById("ppv2BlitzClock").textContent = timeLeft.toFixed(1) + "s";
+        if (timeLeft <= 0) {
+          clearInterval(blitzTimer);
+          document.getElementById("ppv2Controls").style.display = "none";
+          const resBox = document.getElementById("ppv2ResultBox");
+          resBox.style.display = "block";
+          resBox.innerHTML = `
+            <div style="text-align:center; padding:6px 0;">
+              <div style="font-size:0.8rem; font-weight:800; color:var(--pp-red);">TIME'S UP!</div>
+              <div style="font-size:1.5rem; font-weight:900; margin:4px 0 12px;">Final Score: ${score.toLocaleString()} pts</div>
+              <button class="ppv2-btn" id="ppv2RestartBtn">Play 60s Blitz Again</button>
+            </div>
+          `;
+          document.getElementById("ppv2RestartBtn").onclick = () => startMode("blitz", opts);
+        }
+      }, 100);
+    }
+
+    nextRound();
+  }
+
+  document.getElementById("ppv2Slider").addEventListener("input", (e) => {
+    setGuess(posToPrice(e.target.value));
+  });
+
+  document.getElementById("ppv2LockBtn").addEventListener("click", () => {
+    if (!currentItem) return;
+    const actual = Number(currentItem.price);
+    const ratio = Math.min(currentGuess, actual) / Math.max(currentGuess, actual);
+    const accuracy = Math.round(Math.pow(ratio, 0.65) * 100);
+    const pts = accuracy * 10;
+    const xpGain = Math.max(10, Math.round(accuracy * 0.8));
+
+    score += pts;
+    updateScorePill();
+
+    const failedSurvival = mode === "survival" && accuracy < 70;
+    const finishedDaily = mode === "daily" && round >= 10;
+    saveProgress(xpGain, pts, finishedDaily);
+
+    document.getElementById("ppv2Controls").style.display = "none";
+    const resBox = document.getElementById("ppv2ResultBox");
+    resBox.style.display = "block";
+
+    let btnLabel = "Next Item";
+    let statusLine = `<span style="color:var(--pp-accent);">+${pts} pts • +${xpGain} XP</span>`;
+
+    if (failedSurvival) {
+      btnLabel = "Try Survival Again";
+      statusLine = `<span style="color:var(--pp-red);">Needed 70%+ to continue</span>`;
+    } else if (finishedDaily) {
+      btnLabel = "Back to Classic Mode";
+      statusLine = `<span style="color:var(--pp-green);">Daily Complete! ${score.toLocaleString()} pts</span>`;
+    }
+
+    resBox.innerHTML = `
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <span style="font-size:0.8rem; color:var(--pp-muted); font-weight:700;">Actual Price</span>
+        <strong style="font-size:1.18rem; color:var(--pp-green);">$${actual.toLocaleString()}</strong>
+      </div>
+      <div class="pp1-acc-bar"><div class="pp1-acc-fill" style="width:${accuracy}%; background:${failedSurvival ? "var(--pp-red)" : "var(--pp-green)"};"></div></div>
+      <div style="display:flex; justify-content:space-between; font-size:0.8rem; font-weight:700; margin-bottom:12px;">
+        <span>${accuracy}% accurate ($${currentGuess.toLocaleString()})</span>
+        ${statusLine}
+      </div>
+      <button class="ppv2-btn" id="ppv2NextBtn">${btnLabel}</button>
+    `;
+
+    document.getElementById("ppv2NextBtn").onclick = () => {
+      const inPlay = arena.parentNode && arena.parentNode.id === "ppViewPlay";
+      if (failedSurvival) {
+        startMode("survival", { inPlayTab: inPlay });
+      } else if (finishedDaily) {
+        startMode("classic", { inPlayTab: inPlay });
+      } else {
+        round += 1;
+        nextRound();
+      }
+    };
+  });
+
+  /* Re-bind Play Mode Cards & Categories to V2 Arena */
+  const rebind = (id, fn) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    const clone = el.cloneNode(true);
+    el.replaceWith(clone);
+    clone.onclick = fn;
+  };
+
+  rebind("pp1OpenPriceGuess", () => startMode("classic", { inPlayTab: true }));
+  rebind("pp1OpenBlitz", () => startMode("blitz", { inPlayTab: true }));
+  rebind("pp1OpenEndless", () => startMode("survival", { inPlayTab: true }));
+  rebind("pp1OpenDailyFromPlay", () => startMode("daily", { inPlayTab: true }));
+  rebind("ppStartDailyBtn", () => startMode("daily", { inPlayTab: false }));
+
+  document.querySelectorAll("#pp1CatGrid .pp1-cat-tile").forEach((tile) => {
+    const catName = tile.textContent.trim();
+    const clone = tile.cloneNode(true);
+    tile.replaceWith(clone);
+    clone.onclick = () => startMode("category", { category: catName, inPlayTab: true });
+  });
+
+  document.getElementById("ppv2BackBtn").onclick = () => {
+    if (blitzTimer) clearInterval(blitzTimer);
+    const hub = document.getElementById("pp1HubOverview");
+    if (hub) hub.style.display = "block";
+    startMode("classic", { inPlayTab: false });
+  };
+
+  document.querySelector('[data-tab="ppViewHome"]')?.addEventListener("click", () => {
+    if (arena.parentNode !== homeDock) {
+      startMode("classic", { inPlayTab: false });
+    }
+  }, true);
+
+  startMode("classic", { inPlayTab: false });
+})();
+</script>
+  <script>
+(function makeHomeDailyChallenge() {
+  /* 1. Permanently hide all Higher/Lower sections on Home */
+  const hideStyle = document.createElement("style");
+  hideStyle.textContent = `
+    #ppArenaCard,
+    .pp-stories-row,
+    .pp-story-scroll,
+    #pp1InlineArenaWrap,
+    #ppPureArena,
+    #ppPureArenaV2 {
+      display: none !important;
+    }
+
+    .ppd-card {
+      background: var(--pp-surface);
+      border: 1.5px solid var(--pp-border);
+      border-radius: 22px;
+      overflow: hidden;
+      box-shadow: var(--pp-shadow);
+      margin-bottom: 14px;
+    }
+    .ppd-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 15px;
+      background: linear-gradient(135deg, var(--pp-accent), var(--pp-accent-2));
+      color: #ffffff;
+      font-size: 0.76rem;
+      font-weight: 800;
+      letter-spacing: 0.03em;
+    }
+    .ppd-media {
+      height: 205px;
+      background: var(--pp-surface-2);
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+    .ppd-media img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: none;
+    }
+    .ppd-placeholder {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      color: var(--pp-muted);
+      font-size: 0.78rem;
+      font-weight: 700;
+    }
+    .ppd-pill-left, .ppd-pill-right {
+      position: absolute;
+      top: 12px;
+      background: rgba(15, 23, 42, 0.72);
+      backdrop-filter: blur(8px);
+      color: #ffffff;
+      font-size: 0.72rem;
+      font-weight: 800;
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-variant-numeric: tabular-nums;
+    }
+    .ppd-pill-left { left: 12px; }
+    .ppd-pill-right { right: 12px; }
+
+    .ppd-body {
+      padding: 18px 16px 20px;
+    }
+    .ppd-title {
+      font-size: 1.18rem;
+      font-weight: 800;
+      color: var(--pp-text);
+      line-height: 1.25;
+      text-align: center;
+    }
+    .ppd-sub {
+      font-size: 0.79rem;
+      color: var(--pp-muted);
+      margin-top: 4px;
+      text-align: center;
+    }
+    .ppd-price-display {
+      text-align: center;
+      margin: 18px 0 16px;
+      min-height: 54px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+    .ppd-amount {
+      font-size: 2.15rem;
+      font-weight: 900;
+      letter-spacing: -0.03em;
+      color: var(--pp-text);
+      font-variant-numeric: tabular-nums;
+      line-height: 1.1;
+    }
+    .ppd-big-word {
+      display: none;
+      margin-top: 5px;
+      font-size: 0.82rem;
+      font-weight: 800;
+      color: var(--pp-accent);
+      background: rgba(37, 99, 235, 0.1);
+      padding: 3px 10px;
+      border-radius: 999px;
+    }
+    .ppd-slider-area {
+      padding: 4px 2px 16px;
+    }
+    input[type="range"].ppd-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 8px;
+      border-radius: 999px;
+      background: var(--pp-surface-2);
+      outline: none;
+      cursor: pointer;
+      touch-action: pan-y;
+    }
+    input[type="range"].ppd-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: #ffffff;
+      border: 3px solid var(--pp-accent);
+      box-shadow: 0 3px 10px rgba(15, 23, 42, 0.22);
+    }
+    input[type="range"].ppd-slider::-moz-range-thumb {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: #ffffff;
+      border: 3px solid var(--pp-accent);
+      box-shadow: 0 3px 10px rgba(15, 23, 42, 0.22);
+    }
+    .ppd-ticks {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: var(--pp-muted);
+      margin-top: 8px;
+      padding: 0 2px;
+    }
+    .ppd-btn {
+      width: 100%;
+      padding: 14px;
+      border-radius: 15px;
+      border: none;
+      background: linear-gradient(135deg, var(--pp-accent), var(--pp-accent-2));
+      color: #ffffff;
+      font-size: 0.96rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .ppd-btn:active { transform: scale(0.98); }
+    .ppd-btn-secondary {
+      width: 100%;
+      padding: 12px;
+      border-radius: 14px;
+      border: 1.5px solid var(--pp-border);
+      background: var(--pp-surface-2);
+      color: var(--pp-text);
+      font-size: 0.88rem;
+      font-weight: 800;
+      cursor: pointer;
+      margin-top: 8px;
+    }
+    .ppd-summary-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin: 14px 0;
+    }
+    .ppd-stat-box {
+      background: var(--pp-surface-2);
+      border: 1px solid var(--pp-border);
+      border-radius: 14px;
+      padding: 10px 6px;
+      text-align: center;
+    }
+    .ppd-stat-val {
+      font-size: 1.05rem;
+      font-weight: 900;
+      color: var(--pp-text);
+      font-variant-numeric: tabular-nums;
+    }
+    .ppd-stat-lbl {
+      font-size: 0.68rem;
+      font-weight: 700;
+      color: var(--pp-muted);
+      margin-top: 2px;
+    }
+  `;
+  document.head.appendChild(hideStyle);
+
+  if (document.getElementById("ppDailyHomeCard")) return;
+
+  /* 2. Mount Daily Challenge Card directly on Home */
+  const homeView = document.getElementById("ppViewHome");
+  if (!homeView) return;
+
+  const mountTarget = document.getElementById("ppgHomeDock") || homeView;
+  const wrap = document.createElement("div");
+  wrap.id = "ppDailyHomeCard";
+  wrap.innerHTML = `
+    <div class="ppd-card">
+      <div class="ppd-banner">
+        <span id="ppdBannerTitle">DAILY CHALLENGE</span>
+        <span id="ppdCountdown">Resets in --:--:--</span>
+      </div>
+
+      <div id="ppdPlayBody">
+        <div class="ppd-media">
+          <span class="ppd-pill-left" id="ppdCatBadge">Category</span>
+          <span class="ppd-pill-right" id="ppdRoundBadge">1 / 10 • 0 pts</span>
+          <img id="ppdImg" alt="Daily item" />
+          <div class="ppd-placeholder" id="ppdPlaceholder">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="2" x2="12" y2="22"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+            <span>Today's Global Price Item</span>
+          </div>
+        </div>
+
+        <div class="ppd-body">
+          <div class="ppd-title" id="ppdTitle">Loading today's challenge...</div>
+          <div class="ppd-sub" id="ppdSub">Slide to lock in your daily price guess</div>
+
+          <div class="ppd-price-display">
+            <div class="ppd-amount" id="ppdAmount">$500</div>
+            <div class="ppd-big-word" id="ppdBigWord"></div>
+          </div>
+
+          <div id="ppdControls">
+            <div class="ppd-slider-area">
+              <input type="range" class="ppd-slider" id="ppdSlider" min="0" max="1000" value="270" step="1" />
+              <div class="ppd-ticks">
+                <span>$1</span>
+                <span>$1K</span>
+                <span>$1M</span>
+                <span>$1B+</span>
+              </div>
+            </div>
+            <button class="ppd-btn" id="ppdLockBtn">Lock In Daily Guess</button>
+          </div>
+
+          <div id="ppdResultBox" class="pp1-result-box" style="display:none;"></div>
+        </div>
+      </div>
+
+      <div id="ppdCompleteBody" class="ppd-body" style="display:none; text-align:center;"></div>
+    </div>
+  `;
+
+  if (mountTarget === homeView) {
+    const firstCard = homeView.querySelector(".pp-card, .pp-daily-card");
+    if (firstCard && firstCard.nextSibling) {
+      homeView.insertBefore(wrap, firstCard.nextSibling);
+    } else {
+      homeView.prepend(wrap);
+    }
+  } else {
+    mountTarget.innerHTML = "";
+    mountTarget.appendChild(wrap);
+  }
+
+  /* 3. Clean Logarithmic Scale ($1 to $10B) & Million/Billion Badge Only */
+  const MIN_PRICE = 1;
+  const MAX_PRICE = 10000000000;
+
+  function posToPrice(pos) {
+    const t = Math.max(0, Math.min(1000, Number(pos))) / 1000;
+    const raw = MIN_PRICE * Math.pow(MAX_PRICE / MIN_PRICE, t);
+    if (raw < 20) return Math.round(raw);
+    if (raw < 100) return Math.round(raw / 5) * 5;
+    if (raw < 1000) return Math.round(raw / 10) * 10;
+    if (raw < 10000) return Math.round(raw / 100) * 100;
+    if (raw < 100000) return Math.round(raw / 1000) * 1000;
+    if (raw < 1000000) return Math.round(raw / 10000) * 10000;
+    if (raw < 10000000) return Math.round(raw / 100000) * 100000;
+    if (raw < 100000000) return Math.round(raw / 1000000) * 1000000;
+    if (raw < 1000000000) return Math.round(raw / 10000000) * 10000000;
+    return Math.round(raw / 50000000) * 50000000;
+  }
+
+  function priceToPos(price) {
+    const clamped = Math.max(MIN_PRICE, Math.min(MAX_PRICE, price));
+    const t = Math.log(clamped / MIN_PRICE) / Math.log(MAX_PRICE / MIN_PRICE);
+    return Math.round(t * 1000);
+  }
+
+  function formatMillionBillionOnly(num) {
+    if (num >= 1e9) return (num / 1e9).toFixed(2).replace(/\.?0+$/, "") + " Billion";
+    if (num >= 1e6) return (num / 1e6).toFixed(2).replace(/\.?0+$/, "") + " Million";
+    return "";
+  }
+
+  /* 4. Deterministic Daily 10-Item Deck & Persistent Daily Progress */
+  function todayKey() {
+    return new Date().toISOString().slice(0, 10);
+  }
+
+  function getDailyState() {
+    const today = todayKey();
+    try {
+      const saved = JSON.parse(localStorage.getItem("pp_daily_run_v2") || "null");
+      if (saved && saved.date === today) return saved;
+    } catch {}
+    return { date: today, index: 0, score: 0, accuracies: [], completed: false };
+  }
+
+  function saveDailyState(st) {
+    try {
+      localStorage.setItem("pp_daily_run_v2", JSON.stringify(st));
+      const mainKey = "pp_social_state_v1";
+      const mainSt = JSON.parse(localStorage.getItem(mainKey) || "{}");
+      mainSt.dailyDate = st.date;
+      mainSt.dailyScore = st.score;
+      localStorage.setItem(mainKey, JSON.stringify(mainSt));
+    } catch {}
+  }
+
+  function buildTodayDeck() {
+    const raw = Array.isArray(window.PRICEPOINT_CATALOG) ? window.PRICEPOINT_CATALOG : [];
+    const catalog = raw.filter((it) => it && Number(it.price) >= MIN_PRICE && Number(it.price) <= MAX_PRICE);
+    if (catalog.length === 0) return [];
+
+    const dayStr = todayKey();
+    let seed = 0;
+    for (let i = 0; i < dayStr.length; i++) {
+      seed = (seed * 31 + dayStr.charCodeAt(i)) % 2147483647;
+    }
+    if (seed <= 0) seed = 4242;
+    const rng = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    return [...catalog].sort(() => rng() - 0.5).slice(0, 10);
+  }
+
+  let dailyDeck = [];
+  let currentGuess = 500;
+
+  function setGuess(val) {
+    currentGuess = Math.max(MIN_PRICE, Math.min(MAX_PRICE, Math.round(val)));
+    const pos = priceToPos(currentGuess);
+    const slider = document.getElementById("ppdSlider");
+    if (slider) {
+      slider.value = pos;
+      const pct = (pos / 1000) * 100;
+      slider.style.background = `linear-gradient(90deg, var(--pp-accent) ${pct}%, var(--pp-surface-2) ${pct}%)`;
+    }
+    document.getElementById("ppdAmount").textContent = "$" + currentGuess.toLocaleString();
+
+    const bigText = formatMillionBillionOnly(currentGuess);
+    const bigEl = document.getElementById("ppdBigWord");
+    if (bigText) {
+      bigEl.textContent = bigText;
+      bigEl.style.display = "inline-block";
+    } else {
+      bigEl.style.display = "none";
+    }
+  }
+
+  async function loadPhoto(wikiTitle) {
+    const imgEl = document.getElementById("ppdImg");
+    const phEl = document.getElementById("ppdPlaceholder");
+    imgEl.style.display = "none";
+    phEl.style.display = "flex";
+    if (!wikiTitle) return;
+
+    try {
+      const slug = encodeURIComponent(wikiTitle.replace(/\s+/g, "_"));
+      const res = await fetch(`https://en.wikipedia.org/api/rest_v1/page/summary/${slug}`);
+      if (!res.ok) return;
+      const data = await res.json();
+      const src = data?.thumbnail?.source || "";
+      if (src && !/(svg|flag|logo|icon|map)/i.test(src)) {
+        imgEl.onload = () => {
+          phEl.style.display = "none";
+          imgEl.style.display = "block";
+        };
+        imgEl.src = src;
+      }
+    } catch {}
+  }
+
+  function renderDailySummary(st) {
+    document.getElementById("ppdPlayBody").style.display = "none";
+    const box = document.getElementById("ppdCompleteBody");
+    box.style.display = "block";
+
+    const avgAcc = st.accuracies.length
+      ? Math.round(st.accuracies.reduce((a, b) => a + b, 0) / st.accuracies.length)
+      : 0;
+
+    box.innerHTML = `
+      <div style="font-size:0.78rem; font-weight:800; color:var(--pp-green); text-transform:uppercase; letter-spacing:0.05em;">Today's Run Complete</div>
+      <div style="font-size:2rem; font-weight:900; margin:4px 0;">${st.score.toLocaleString()} <span style="font-size:0.95rem; color:var(--pp-muted); font-weight:700;">/ 10,000 pts</span></div>
+
+      <div class="ppd-summary-grid">
+        <div class="ppd-stat-box">
+          <div class="ppd-stat-val">10 / 10</div>
+          <div class="ppd-stat-lbl">Items</div>
+        </div>
+        <div class="ppd-stat-box">
+          <div class="ppd-stat-val">${avgAcc}%</div>
+          <div class="ppd-stat-lbl">Avg Accuracy</div>
+        </div>
+        <div class="ppd-stat-box">
+          <div class="ppd-stat-val">${st.date}</div>
+          <div class="ppd-stat-lbl">Daily Seed</div>
+        </div>
+      </div>
+
+      <button class="ppd-btn" id="ppdShareScoreBtn">Share Daily Score</button>
+      <button class="ppd-btn-secondary" id="ppdGoFreePlayBtn">Play Unlimited Modes</button>
+    `;
+
+    document.getElementById("ppdShareScoreBtn").onclick = () => {
+      const shareText = `PricePoint Daily (${st.date}): ${st.score.toLocaleString()}/10,000 pts (${avgAcc}% avg) | Play: ${window.location.origin}${window.location.pathname}`;
+      navigator.clipboard?.writeText(shareText).catch(() => {});
+      const btn = document.getElementById("ppdShareScoreBtn");
+      btn.textContent = "Copied Result to Clipboard!";
+      setTimeout(() => { btn.textContent = "Share Daily Score"; }, 2200);
+    };
+
+    document.getElementById("ppdGoFreePlayBtn").onclick = () => {
+      document.querySelector('[data-tab="ppViewPlay"]')?.click();
+    };
+  }
+
+  function renderCurrentDailyRound() {
+    if (dailyDeck.length === 0) dailyDeck = buildTodayDeck();
+    if (dailyDeck.length === 0) {
+      setTimeout(renderCurrentDailyRound, 250);
+      return;
+    }
+
+    const st = getDailyState();
+    document.getElementById("ppdBannerTitle").textContent = `DAILY CHALLENGE • ${st.date}`;
+
+    if (st.completed || st.index >= dailyDeck.length) {
+      renderDailySummary(st);
+      return;
+    }
+
+    document.getElementById("ppdPlayBody").style.display = "block";
+    document.getElementById("ppdCompleteBody").style.display = "none";
+
+    const item = dailyDeck[st.index];
+    document.getElementById("ppdCatBadge").textContent = item.category || "Item";
+    document.getElementById("ppdRoundBadge").textContent = `${st.index + 1} / 10 • ${st.score.toLocaleString()} pts`;
+    document.getElementById("ppdTitle").textContent = item.title;
+    document.getElementById("ppdControls").style.display = "block";
+    document.getElementById("ppdResultBox").style.display = "none";
+
+    setGuess(500);
+    loadPhoto(item.wiki || item.title);
+  }
+
+  document.getElementById("ppdSlider").addEventListener("input", (e) => {
+    setGuess(posToPrice(e.target.value));
+  });
+
+  document.getElementById("ppdLockBtn").addEventListener("click", () => {
+    const st = getDailyState();
+    const item = dailyDeck[st.index];
+    if (!item) return;
+
+    const actual = Number(item.price);
+    const ratio = Math.min(currentGuess, actual) / Math.max(currentGuess, actual);
+    const accuracy = Math.round(Math.pow(ratio, 0.65) * 100);
+    const pts = accuracy * 10;
+    const xpGain = Math.max(15, Math.round(accuracy * 0.9));
+
+    st.score += pts;
+    st.accuracies.push(accuracy);
+    st.index += 1;
+    if (st.index >= 10) st.completed = true;
+    saveDailyState(st);
+
+    try {
+      const mainKey = "pp_social_state_v1";
+      const mainSt = JSON.parse(localStorage.getItem(mainKey) || "{}");
+      mainSt.xp = (Number(mainSt.xp) || 0) + xpGain;
+      mainSt.totalGuesses = (Number(mainSt.totalGuesses) || 0) + 1;
+      localStorage.setItem(mainKey, JSON.stringify(mainSt));
+    } catch {}
+
+    document.getElementById("ppdRoundBadge").textContent = `${Math.min(st.index + 1, 10)} / 10 • ${st.score.toLocaleString()} pts`;
+    document.getElementById("ppdControls").style.display = "none";
+
+    const resBox = document.getElementById("ppdResultBox");
+    resBox.style.display = "block";
+    resBox.innerHTML = `
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <span style="font-size:0.8rem; color:var(--pp-muted); font-weight:700;">Actual Price</span>
+        <strong style="font-size:1.18rem; color:var(--pp-green);">$${actual.toLocaleString()}</strong>
+      </div>
+      <div class="pp1-acc-bar"><div class="pp1-acc-fill" style="width:${accuracy}%;"></div></div>
+      <div style="display:flex; justify-content:space-between; font-size:0.8rem; font-weight:700; margin-bottom:12px;">
+        <span>${accuracy}% accurate ($${currentGuess.toLocaleString()})</span>
+        <span style="color:var(--pp-accent);">+${pts} pts • +${xpGain} XP</span>
+      </div>
+      <button class="ppd-btn" id="ppdNextBtn">${st.completed ? "See Daily Scorecard" : `Next Item (${st.index + 1}/10)`}</button>
+    `;
+
+    document.getElementById("ppdNextBtn").onclick = renderCurrentDailyRound;
+  });
+
+  /* 5. Live Midnight UTC Reset Timer */
+  function tickDailyClock() {
+    const now = new Date();
+    const nextUtc = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1, 0, 0, 0);
+    const diff = Math.max(0, Math.floor((nextUtc - now.getTime()) / 1000));
+    const h = String(Math.floor(diff / 3600)).padStart(2, "0");
+    const m = String(Math.floor((diff % 3600) / 60)).padStart(2, "0");
+    const s = String(diff % 60).padStart(2, "0");
+    const el = document.getElementById("ppdCountdown");
+    if (el) el.textContent = `Resets in ${h}:${m}:${s}`;
+  }
+  tickDailyClock();
+  setInterval(tickDailyClock, 1000);
+
+  /* Wire top Daily button on Home to scroll straight to the Daily Challenge card */
+  const topDailyBtn = document.getElementById("ppStartDailyBtn");
+  if (topDailyBtn) {
+    const cleanBtn = topDailyBtn.cloneNode(true);
+    topDailyBtn.replaceWith(cleanBtn);
+    cleanBtn.onclick = () => {
+      wrap.scrollIntoView({ behavior: "smooth", block: "center" });
+    };
+  }
+
+  renderCurrentDailyRound();
+})();
+</script>
+  <script>
+(function initLevelUpAndProfilePolish() {
+  if (document.getElementById("ppLevelUpOverlay")) return;
+
+  const STATE_KEY = "pp_social_state_v1";
+  const XP_PER_LEVEL = 250;
+
+  /* ---------- 1. EXPANDED LEVEL-UP REWARDS CATALOG ---------- */
+  const THEMES = [
+    { id: "blue", label: "Classic Blue", lvl: 1, a1: "#2563eb", a2: "#3b82f6" },
+    { id: "emerald", label: "Emerald Mint", lvl: 2, a1: "#10b981", a2: "#059669" },
+    { id: "coral", label: "Sunset Coral", lvl: 3, a1: "#f97316", a2: "#ef4444" },
+    { id: "amethyst", label: "Royal Amethyst", lvl: 4, a1: "#8b5cf6", a2: "#6366f1" },
+    { id: "magenta", label: "Cyber Magenta", lvl: 5, a1: "#ec4899", a2: "#d946ef" },
+    { id: "gold", label: "24K Gold", lvl: 6, a1: "#eab308", a2: "#d97706" },
+    { id: "cyan", label: "Arctic Cyan", lvl: 8, a1: "#06b6d4", a2: "#0284c7" },
+    { id: "crimson", label: "Obsidian Red", lvl: 10, a1: "#dc2626", a2: "#991b1b" }
+  ];
+
+  const TITLES = [
+    { id: "shopper", label: "Window Shopper", lvl: 1 },
+    { id: "hunter", label: "Bargain Hunter", lvl: 2 },
+    { id: "appraiser", label: "Smart Appraiser", lvl: 3 },
+    { id: "insider", label: "Market Insider", lvl: 4 },
+    { id: "broker", label: "Luxury Broker", lvl: 5 },
+    { id: "auctioneer", label: "Master Auctioneer", lvl: 7 },
+    { id: "oracle", label: "Billionaire Oracle", lvl: 10 }
+  ];
+
+  const RINGS = [
+    { id: "none", label: "Standard", lvl: 1, css: "2px solid var(--pp-border)" },
+    { id: "emerald", label: "Emerald Glow", lvl: 2, css: "3px solid #10b981" },
+    { id: "solar", label: "Solar Flare", lvl: 3, css: "3px solid #f97316" },
+    { id: "neon", label: "Neon Pulse", lvl: 5, css: "3px solid #ec4899" },
+    { id: "gold", label: "24K Champion", lvl: 7, css: "3px solid #eab308" },
+    { id: "diamond", label: "Diamond Halo", lvl: 10, css: "3px solid #38bdf8" }
+  ];
+
+  /* ---------- 2. POLISHED MOBILE CSS (ZERO OVERFLOW / CUTOFF) ---------- */
+  const style = document.createElement("style");
+  style.textContent = `
+    #ppViewProfile, #ppViewProfile * {
+      box-sizing: border-box;
+    }
+    #ppViewProfile {
+      overflow-x: hidden;
+      width: 100%;
+    }
+    #ppViewProfile .pp-card {
+      width: 100%;
+      max-width: 100%;
+      overflow: hidden;
+    }
+    /* Fix Mission Rows so text wraps cleanly and badges never clip off-screen */
+    #ppViewProfile .pp-feed-row {
+      display: flex !important;
+      align-items: center !important;
+      justify-content: space-between !important;
+      gap: 10px !important;
+      width: 100% !important;
+      padding: 12px 0 !important;
+      border-bottom: 1px solid var(--pp-border);
+    }
+    #ppViewProfile .pp-feed-row:last-child {
+      border-bottom: none;
+      padding-bottom: 2px !important;
+    }
+    #ppViewProfile .pp-feed-left {
+      flex: 1 1 auto !important;
+      min-width: 0 !important;
+      overflow-wrap: break-word !important;
+      word-break: break-word !important;
+    }
+    #ppViewProfile .pp-feed-title {
+      white-space: normal !important;
+      line-height: 1.3 !important;
+      font-size: 0.9rem !important;
+    }
+    #ppViewProfile .pp-feed-sub {
+      margin-top: 3px !important;
+      font-size: 0.76rem !important;
+    }
+    .ppl-status-pill {
+      flex: 0 0 auto !important;
+      white-space: nowrap !important;
+      padding: 7px 12px;
+      border-radius: 999px;
+      font-size: 0.74rem;
+      font-weight: 800;
+      background: var(--pp-surface-2);
+      color: var(--pp-muted);
+      border: 1px solid var(--pp-border);
+    }
+    .ppl-status-pill.claimable {
+      background: linear-gradient(135deg, var(--pp-accent), var(--pp-accent-2));
+      color: #ffffff;
+      border-color: transparent;
+      cursor: pointer;
+      box-shadow: 0 3px 10px rgba(37, 99, 235, 0.25);
+    }
+    .ppl-status-pill.claimed {
+      background: rgba(16, 185, 129, 0.14);
+      color: var(--pp-green);
+      border-color: rgba(16, 185, 129, 0.3);
+    }
+
+    /* Clean 2-Column Grids for Unlockable Themes, Titles & Avatar Rings */
+    .ppl-unlock-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+      margin-top: 10px;
+      width: 100%;
+    }
+    .ppl-chip-btn {
+      width: 100%;
+      min-width: 0;
+      padding: 10px 10px;
+      border-radius: 13px;
+      border: 1.5px solid var(--pp-border);
+      background: var(--pp-surface-2);
+      color: var(--pp-text);
+      font-size: 0.78rem;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      cursor: pointer;
+      text-align: left;
+      transition: transform 0.12s ease, border-color 0.15s ease;
+    }
+    .ppl-chip-btn:active { transform: scale(0.97); }
+    .ppl-chip-btn.active {
+      background: linear-gradient(135deg, var(--pp-accent), var(--pp-accent-2));
+      color: #ffffff;
+      border-color: transparent;
+    }
+    .ppl-chip-btn.locked {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+    .ppl-chip-name {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .ppl-chip-tag {
+      flex-shrink: 0;
+      font-size: 0.66rem;
+      font-weight: 800;
+      padding: 2px 6px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.12);
+    }
+    .ppl-chip-btn.active .ppl-chip-tag {
+      background: rgba(255, 255, 255, 0.22);
+      color: #ffffff;
+    }
+    .ppl-swatch {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      border: 1.5px solid rgba(255,255,255,0.6);
+    }
+
+    /* Equipped Title Pill under Profile Username */
+    .ppl-equipped-title {
+      display: inline-block;
+      margin-top: 4px;
+      font-size: 0.72rem;
+      font-weight: 800;
+      color: var(--pp-accent);
+      background: rgba(37, 99, 235, 0.12);
+      padding: 3px 9px;
+      border-radius: 999px;
+    }
+
+    /* Full-Screen Obvious Level-Up Celebration Modal */
+    .ppl-modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 99999;
+      background: rgba(2, 6, 23, 0.82);
+      backdrop-filter: blur(10px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      animation: pplFadeIn 0.22s ease;
+    }
+    @keyframes pplFadeIn {
+      from { opacity: 0; transform: scale(0.94); }
+      to { opacity: 1; transform: scale(1); }
+    }
+    .ppl-modal-card {
+      width: 100%;
+      max-width: 350px;
+      background: var(--pp-surface);
+      border: 2px solid var(--pp-accent);
+      border-radius: 26px;
+      padding: 24px 20px;
+      text-align: center;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+      position: relative;
+      overflow: hidden;
+    }
+    .ppl-badge-burst {
+      width: 78px;
+      height: 78px;
+      margin: 0 auto 14px;
+      border-radius: 24px;
+      background: linear-gradient(135deg, var(--pp-accent), var(--pp-accent-2));
+      color: #ffffff;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 10px 28px rgba(37, 99, 235, 0.45);
+      animation: pplPop 0.45s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    }
+    @keyframes pplPop {
+      0% { transform: scale(0.4) rotate(-8deg); }
+      70% { transform: scale(1.08) rotate(3deg); }
+      100% { transform: scale(1) rotate(0deg); }
+    }
+    .ppl-unlock-box {
+      background: var(--pp-surface-2);
+      border: 1px solid var(--pp-border);
+      border-radius: 16px;
+      padding: 12px;
+      margin: 14px 0 16px;
+      text-align: left;
+    }
+    .ppl-unlock-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 6px 0;
+      font-size: 0.82rem;
+      font-weight: 700;
+      border-bottom: 1px solid var(--pp-border);
+    }
+    .ppl-unlock-row:last-child { border-bottom: none; }
+  `;
+  document.head.appendChild(style);
+
+  /* ---------- 3. LEVEL-UP CELEBRATION MODAL DOM ---------- */
+  const overlay = document.createElement("div");
+  overlay.id = "ppLevelUpOverlay";
+  overlay.className = "ppl-modal-backdrop";
+  overlay.innerHTML = `
+    <div class="ppl-modal-card">
+      <div style="font-size:0.74rem; font-weight:900; letter-spacing:0.12em; color:var(--pp-accent); text-transform:uppercase; margin-bottom:8px;">
+        Rank Promoted
+      </div>
+      <div class="ppl-badge-burst">
+        <span style="font-size:0.65rem; font-weight:800; opacity:0.85;">LEVEL</span>
+        <span id="pplModalNewLvl" style="font-size:1.95rem; font-weight:900; line-height:1;">2</span>
+      </div>
+      <div style="font-size:1.45rem; font-weight:900; color:var(--pp-text); letter-spacing:-0.02em;">
+        You Leveled Up!
+      </div>
+      <div id="pplModalXpSub" style="font-size:0.82rem; color:var(--pp-muted); margin-top:4px;">
+        250 / 250 XP Reached
+      </div>
+
+      <div class="ppl-unlock-box" id="pplModalUnlocks"></div>
+
+      <button class="ppd-btn" id="pplModalEquipBtn" style="margin-bottom:8px;">Equip New Rewards</button>
+      <button class="ppd-btn-secondary" id="pplModalCloseBtn" style="margin-top:0;">Keep Playing</button>
+    </div>
+  `;
+  document.body.appendChild(overlay);
+
+  /* ---------- 4. STATE HELPERS & AUTOMATIC LEVEL-UP DETECTION ---------- */
+  function readState() {
+    try {
+      return JSON.parse(localStorage.getItem(STATE_KEY) || "{}");
+    } catch {
+      return {};
+    }
+  }
+
+  function writeState(st) {
+    try {
+      localStorage.setItem(STATE_KEY, JSON.stringify(st));
+    } catch {}
+  }
+
+  function calcLevel(xp) {
+    return Math.floor(Math.max(0, Number(xp) || 0) / XP_PER_LEVEL) + 1;
+  }
+
+  function applyEquippedCosmetics(st) {
+    const theme = THEMES.find((t) => t.id === st.equippedTheme) || THEMES[0];
+    document.documentElement.style.setProperty("--pp-accent", theme.a1);
+    document.documentElement.style.setProperty("--pp-accent-2", theme.a2);
+
+    const ring = RINGS.find((r) => r.id === st.equippedRing) || RINGS[0];
+    const profileAvatar = document.querySelector("#ppViewProfile .pp-avatar, #ppViewProfile [class*='avatar']");
+    if (profileAvatar) {
+      profileAvatar.style.border = ring.css;
+      profileAvatar.style.boxShadow = ring.id !== "none" ? "0 0 14px rgba(16, 185, 129, 0.35)" : "none";
+    }
+
+    const titleObj = TITLES.find((t) => t.id === st.equippedTitle) || TITLES[0];
+    let titleBadge = document.getElementById("pplProfileTitleBadge");
+    const lvlLine = Array.from(document.querySelectorAll("#ppViewProfile *")).find(
+      (el) => el.children.length === 0 && /^Level\s+\d+\s+•/i.test(el.textContent.trim())
+    );
+    if (lvlLine) {
+      const xp = Number(st.xp) || 0;
+      const lvl = calcLevel(xp);
+      lvlLine.textContent = `Level ${lvl} • ${xp.toLocaleString()} XP`;
+      if (!titleBadge) {
+        titleBadge = document.createElement("div");
+        titleBadge.id = "pplProfileTitleBadge";
+        titleBadge.className = "ppl-equipped-title";
+        lvlLine.insertAdjacentElement("afterend", titleBadge);
+      }
+      titleBadge.textContent = titleObj.label;
+    }
+  }
+
+  function showLevelUpCelebration(newLevel, xp) {
+    const unlockedThemes = THEMES.filter((t) => t.lvl === newLevel);
+    const unlockedTitles = TITLES.filter((t) => t.lvl === newLevel);
+    const unlockedRings = RINGS.filter((r) => r.lvl === newLevel);
+
+    document.getElementById("pplModalNewLvl").textContent = String(newLevel);
+    document.getElementById("pplModalXpSub").textContent = `${xp.toLocaleString()} Total XP • Next level at ${(newLevel * XP_PER_LEVEL).toLocaleString()} XP`;
+
+    const listEl = document.getElementById("pplModalUnlocks");
+    const items = [
+      ...unlockedThemes.map((t) => ({ type: "Accent Theme", name: t.label, themeId: t.id })),
+      ...unlockedTitles.map((t) => ({ type: "Player Title", name: t.label, titleId: t.id })),
+      ...unlockedRings.map((r) => ({ type: "Avatar Ring", name: r.label, ringId: r.id }))
+    ];
+
+    if (items.length === 0) {
+      listEl.innerHTML = `
+        <div class="ppl-unlock-row">
+          <span>Rank Milestone</span>
+          <strong style="color:var(--pp-accent);">Level ${newLevel} Prestige</strong>
+        </div>
+      `;
+    } else {
+      listEl.innerHTML = items.map((it) => `
+        <div class="ppl-unlock-row">
+          <span style="color:var(--pp-muted);">${it.type}</span>
+          <strong style="color:var(--pp-green);">+ ${it.name}</strong>
+        </div>
+      `).join("");
+    }
+
+    const equipBtn = document.getElementById("pplModalEquipBtn");
+    equipBtn.style.display = items.length ? "block" : "none";
+    equipBtn.onclick = () => {
+      const st = readState();
+      if (unlockedThemes[0]) st.equippedTheme = unlockedThemes[0].id;
+      if (unlockedTitles[0]) st.equippedTitle = unlockedTitles[0].id;
+      if (unlockedRings[0]) st.equippedRing = unlockedRings[0].id;
+      writeState(st);
+      syncAllLevelUI(false);
+      overlay.style.display = "none";
+    };
+
+    document.getElementById("pplModalCloseBtn").onclick = () => {
+      overlay.style.display = "none";
+    };
+
+    overlay.style.display = "flex";
+  }
+
+  /* ---------- 5. REBUILD PROFILE MISSIONS & UNLOCKABLES CLEANLY ---------- */
+  function renderProfileCards(st) {
+    const profileView = document.getElementById("ppViewProfile");
+    if (!profileView) return;
+
+    const xp = Number(st.xp) || 0;
+    const lvl = calcLevel(xp);
+    const today = new Date().toISOString().slice(0, 10);
+    const dailyRun = (() => {
+      try { return JSON.parse(localStorage.getItem("pp_daily_run_v2") || "null"); } catch { return null; }
+    })();
+
+    const dailyDone = Boolean(dailyRun && dailyRun.date === today && dailyRun.completed);
+    const guessesCount = Number(st.totalGuesses) || 0;
+    const highAccCount = Number(st.highAccHits) || (dailyRun?.accuracies?.filter((a) => a >= 80).length || 0);
+    const claimed = st.claimedMissions || {};
+
+    const missions = [
+      {
+        id: "m_daily_" + today,
+        title: "Complete Today's 10-Item Daily Challenge",
+        reward: 100,
+        done: dailyDone,
+        progress: dailyDone ? "10/10" : `${dailyRun && dailyRun.date === today ? dailyRun.index : 0}/10`
+      },
+      {
+        id: "m_acc80",
+        title: "Score 80%+ Accuracy on 5 Price Guesses",
+        reward: 150,
+        done: highAccCount >= 5,
+        progress: `${Math.min(highAccCount, 5)}/5`
+      },
+      {
+        id: "m_guesses25",
+        title: "Lock In 25 Total Price Guesses",
+        reward: 200,
+        done: guessesCount >= 25,
+        progress: `${Math.min(guessesCount, 25)}/25`
+      }
+    ];
+
+    const cards = Array.from(profileView.querySelectorAll(".pp-card"));
+
+    /* Card 2: Daily Missions & Achievements */
+    if (cards[1]) {
+      cards[1].innerHTML = `
+        <div class="pp-section-head" style="margin-top:0; margin-bottom:4px;">
+          <h3>Daily Missions & Achievements</h3>
+          <span>Earn XP</span>
+        </div>
+        <div>
+          ${missions.map((m) => {
+            const isClaimed = Boolean(claimed[m.id]);
+            let btnClass = "ppl-status-pill";
+            let btnLabel = `In Progress (${m.progress})`;
+            if (isClaimed) {
+              btnClass += " claimed";
+              btnLabel = "Claimed";
+            } else if (m.done) {
+              btnClass += " claimable";
+              btnLabel = `Claim +${m.reward} XP`;
+            }
+            return `
+              <div class="pp-feed-row">
+                <div class="pp-feed-left">
+                  <div class="pp-feed-title">${m.title}</div>
+                  <div class="pp-feed-sub">+${m.reward} XP</div>
+                </div>
+                <button class="${btnClass}" data-claim-mission="${m.id}" data-claim-xp="${m.reward}" ${(!m.done || isClaimed) ? "disabled" : ""}>
+                  ${btnLabel}
+                </button>
+              </div>
+            `;
+          }).join("")}
+        </div>
+      `;
+
+      cards[1].querySelectorAll("[data-claim-mission]").forEach((btn) => {
+        btn.onclick = () => {
+          const mid = btn.dataset.claimMission;
+          const addXp = Number(btn.dataset.claimXp) || 100;
+          const cur = readState();
+          cur.claimedMissions = cur.claimedMissions || {};
+          if (cur.claimedMissions[mid]) return;
+          cur.claimedMissions[mid] = true;
+          cur.xp = (Number(cur.xp) || 0) + addXp;
+          writeState(cur);
+          syncAllLevelUI(true);
+        };
+      });
+    }
+
+    /* Card 3: Unlockable Rewards (Themes, Player Titles & Avatar Rings) */
+    if (cards[2]) {
+      const eqTheme = st.equippedTheme || "blue";
+      const eqTitle = st.equippedTitle || "shopper";
+      const eqRing = st.equippedRing || "none";
+
+      cards[2].innerHTML = `
+        <div class="pp-section-head" style="margin-top:0;">
+          <h3>Unlockable Accent Themes</h3>
+          <span>Level Rewards</span>
+        </div>
+        <div class="ppl-unlock-grid">
+          ${THEMES.map((t) => {
+            const unlocked = lvl >= t.lvl;
+            const active = eqTheme === t.id;
+            return `
+              <button class="ppl-chip-btn ${active ? "active" : ""} ${!unlocked ? "locked" : ""}" data-pick-theme="${t.id}" ${!unlocked ? "disabled" : ""}>
+                <span style="display:flex; align-items:center; gap:6px; min-width:0;">
+                  <span class="ppl-swatch" style="background:${t.a1};"></span>
+                  <span class="ppl-chip-name">${t.label}</span>
+                </span>
+                <span class="ppl-chip-tag">${active ? "Equipped" : unlocked ? "Use" : `LVL ${t.lvl}`}</span>
+              </button>
+            `;
+          }).join("")}
+        </div>
+
+        <div class="pp-section-head" style="margin-top:16px;">
+          <h3>Unlockable Player Titles</h3>
+          <span>Shown on Profile</span>
+        </div>
+        <div class="ppl-unlock-grid">
+          ${TITLES.map((t) => {
+            const unlocked = lvl >= t.lvl;
+            const active = eqTitle === t.id;
+            return `
+              <button class="ppl-chip-btn ${active ? "active" : ""} ${!unlocked ? "locked" : ""}" data-pick-title="${t.id}" ${!unlocked ? "disabled" : ""}>
+                <span class="ppl-chip-name">${t.label}</span>
+                <span class="ppl-chip-tag">${active ? "Equipped" : unlocked ? "Use" : `LVL ${t.lvl}`}</span>
+              </button>
+            `;
+          }).join("")}
+        </div>
+
+        <div class="pp-section-head" style="margin-top:16px;">
+          <h3>Unlockable Avatar Rings</h3>
+          <span>Border Glow</span>
+        </div>
+        <div class="ppl-unlock-grid">
+          ${RINGS.map((r) => {
+            const unlocked = lvl >= r.lvl;
+            const active = eqRing === r.id;
+            return `
+              <button class="ppl-chip-btn ${active ? "active" : ""} ${!unlocked ? "locked" : ""}" data-pick-ring="${r.id}" ${!unlocked ? "disabled" : ""}>
+                <span class="ppl-chip-name">${r.label}</span>
+                <span class="ppl-chip-tag">${active ? "Equipped" : unlocked ? "Use" : `LVL ${r.lvl}`}</span>
+              </button>
+            `;
+          }).join("")}
+        </div>
+      `;
+
+      cards[2].querySelectorAll("[data-pick-theme]").forEach((btn) => {
+        btn.onclick = () => {
+          const cur = readState();
+          cur.equippedTheme = btn.dataset.pickTheme;
+          writeState(cur);
+          syncAllLevelUI(false);
+        };
+      });
+
+      cards[2].querySelectorAll("[data-pick-title]").forEach((btn) => {
+        btn.onclick = () => {
+          const cur = readState();
+          cur.equippedTitle = btn.dataset.pickTitle;
+          writeState(cur);
+          syncAllLevelUI(false);
+        };
+      });
+
+      cards[2].querySelectorAll("[data-pick-ring]").forEach((btn) => {
+        btn.onclick = () => {
+          const cur = readState();
+          cur.equippedRing = btn.dataset.pickRing;
+          writeState(cur);
+          syncAllLevelUI(false);
+        };
+      });
+    }
+  }
+
+  /* ---------- 6. SYNC TOP HEADER, XP BAR & LEVEL-UP CHECK ---------- */
+  let lastKnownLevel = calcLevel(readState().xp || 0);
+
+  function syncAllLevelUI(allowPopup) {
+    const st = readState();
+    const xp = Number(st.xp) || 0;
+    const newLevel = calcLevel(xp);
+
+    if (st.level !== newLevel) {
+      st.level = newLevel;
+      writeState(st);
+    }
+
+    /* Update top header LVL badge */
+    document.querySelectorAll("header *, .pp-topbar *").forEach((el) => {
+      if (el.children.length === 0 && /^LVL\s+\d+$/i.test(el.textContent.trim())) {
+        el.textContent = `LVL ${newLevel}`;
+      }
+    });
+
+    /* Update Profile XP bar fill */
+    const progressPct = Math.round(((xp % XP_PER_LEVEL) / XP_PER_LEVEL) * 100);
+    const xpFill = document.querySelector("#ppViewProfile [style*='width:']");
+    if (xpFill && xpFill.parentElement && xpFill.parentElement.offsetHeight <= 16) {
+      xpFill.style.width = `${Math.max(4, progressPct)}%`;
+    }
+
+    applyEquippedCosmetics(st);
+    renderProfileCards(st);
+
+    if (allowPopup && newLevel > lastKnownLevel) {
+      showLevelUpCelebration(newLevel, xp);
+    }
+    lastKnownLevel = newLevel;
+  }
+
+  /* Hook into localStorage.setItem so ANY round guess triggers instant Level-Up check */
+  const origSetItem = localStorage.setItem.bind(localStorage);
+  localStorage.setItem = function (k, v) {
+    origSetItem(k, v);
+    if (k === STATE_KEY) {
+      setTimeout(() => syncAllLevelUI(true), 40);
+    }
+  };
+
+  /* Also refresh Profile layout whenever the user taps the Profile bottom tab */
+  document.querySelector('[data-tab="ppViewProfile"]')?.addEventListener("click", () => {
+    syncAllLevelUI(false);
+  });
+
+  syncAllLevelUI(false);
+})();
+</script>
+<style id="ppHidePlayExtras">
+  #pp1CatGrid,
+  #pp1ToggleLegacyBtn,
+  #ppLegacyMount {
+    display: none !important;
+  }
+  #ppPureArenaV2.ppv2-active-in-play {
+    display: block !important;
+  }
+</style>
+
+<script>
+(function removePlayExtras() {
+  function cleanPlayScreen() {
+    const root = document.getElementById("ppViewPlay") || document.body;
+
+    /* 1. Remove "Higher or Lower Editions" header + category cards below it */
+    root.querySelectorAll("h1, h2, h3, h4, div, span, p").forEach((el) => {
+      if (el.children.length > 0) return;
+      if (/^higher or lower editions$/i.test(el.textContent.trim())) {
+        const headerRow = el.closest(".pp-section-head") || el.parentElement;
+        if (headerRow && !/featured game modes/i.test(headerRow.textContent)) {
+          const grid = headerRow.nextElementSibling;
+          if (grid && /product prices|luxury|box office|celebrities/i.test(grid.textContent)) {
+            grid.remove();
+          }
+          headerRow.remove();
+        }
+      }
+    });
+    document.getElementById("pp1CatGrid")?.remove();
+
+    /* 2. Remove the "Show Classic Input View" button */
+    root.querySelectorAll("button, a").forEach((btn) => {
+      if (/classic input view/i.test(btn.textContent || "")) {
+        const wrap = btn.parentElement;
+        btn.remove();
+        if (wrap && wrap !== root && wrap.children.length === 0) {
+          wrap.remove();
+        }
+      }
+    });
+    document.getElementById("pp1ToggleLegacyBtn")?.remove();
+    document.getElementById("ppLegacyMount")?.remove();
+
+    /* 3. Clean up the descriptions on the 4 top mode cards */
+    root.querySelectorAll("div, p, span").forEach((el) => {
+      if (el.children.length > 0) return;
+      const txt = el.textContent.trim();
+      if (txt === "Dial in exact prices from $1 to $50M on the scale") {
+        el.textContent = "Dial in exact prices from $1 to $10B+ on the scale";
+      } else if (txt === "Beat the clock in rapid Higher or Lower rounds") {
+        el.textContent = "Guess as many exact prices as you can in 60 seconds";
+      } else if (txt === "One wrong guess ends the run. Set a personal record") {
+        el.textContent = "Score 70%+ accuracy each round to keep your streak alive";
+      }
+    });
+  }
+
+  cleanPlayScreen();
+  document.addEventListener("DOMContentLoaded", cleanPlayScreen);
+  window.addEventListener("load", cleanPlayScreen);
+
+  const observer = new MutationObserver(cleanPlayScreen);
+  observer.observe(document.documentElement, { childList: true, subtree: true });
+})();
+</script>  
 </body>
 </html>
