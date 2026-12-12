@@ -2782,5 +2782,99 @@
   enhanceUiElements();
 })();
 </script>
+  <script>
+(function applyVsCategoryGridPatch() {
+  const style = document.createElement("style");
+  style.textContent = `
+    #categoryBar.vs-two-row-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 6px;
+    }
+    #categoryBar.vs-two-row-grid .cat-chip {
+      width: 100%;
+      text-align: center;
+      padding: 7px 6px;
+      border-radius: 10px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    @media (max-width: 640px) {
+      #categoryBar.vs-two-row-grid {
+        gap: 4px;
+      }
+      #categoryBar.vs-two-row-grid .cat-chip {
+        font-size: 0.65rem;
+        padding: 6px 2px;
+        line-height: 1.15;
+      }
+    }
+  `;
+  document.head.appendChild(style);
+
+  const MOBILE_SHORT_LABELS = {
+    "Sports & Gear": "Sports",
+    "Food & Dining": "Food",
+    "Travel & Experiences": "Travel"
+  };
+
+  function syncVsCategoryGrid() {
+    const bar = document.getElementById("categoryBar");
+    const activeTab = document.querySelector(".mode-tab.active");
+    if (!bar || !activeTab) return;
+
+    const isVsMode = activeTab.getAttribute("data-mode") === "vs";
+
+    if (!isVsMode) {
+      bar.classList.remove("vs-two-row-grid");
+      return;
+    }
+
+    bar.classList.add("vs-two-row-grid");
+
+    const chips = Array.from(bar.querySelectorAll(".cat-chip"));
+    const allChip = chips.find((btn) => btn.textContent.trim().startsWith("All ("));
+
+    if (allChip) {
+      const wasAllActive = allChip.classList.contains("active");
+      allChip.remove();
+
+      if (wasAllActive) {
+        const firstCategoryChip = bar.querySelector(".cat-chip:not(:disabled)");
+        if (firstCategoryChip) {
+          firstCategoryChip.click();
+          return;
+        }
+      }
+    }
+
+    const isNarrow = window.innerWidth <= 640;
+    bar.querySelectorAll(".cat-chip").forEach((btn) => {
+      if (!btn.dataset.fullLabel) {
+        btn.dataset.fullLabel = btn.textContent.trim();
+        btn.title = btn.dataset.fullLabel;
+      }
+      if (isNarrow) {
+        const baseName = btn.dataset.fullLabel.replace(/\s*\(\d+\)$/, "");
+        const compact = MOBILE_SHORT_LABELS[baseName] || baseName;
+        if (btn.textContent !== compact) btn.textContent = compact;
+      } else if (btn.textContent !== btn.dataset.fullLabel) {
+        btn.textContent = btn.dataset.fullLabel;
+      }
+    });
+  }
+
+  const barEl = document.getElementById("categoryBar");
+  const tabsEl = document.querySelector(".mode-tabs");
+  const observer = new MutationObserver(syncVsCategoryGrid);
+
+  if (barEl) observer.observe(barEl, { childList: true });
+  if (tabsEl) observer.observe(tabsEl, { subtree: true, attributes: true, attributeFilter: ["class"] });
+  window.addEventListener("resize", syncVsCategoryGrid);
+
+  syncVsCategoryGrid();
+})();
+</script>
 </body>
 </html>
