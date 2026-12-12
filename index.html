@@ -8955,5 +8955,770 @@ const RTDB_URL = "https://pricepoint-game-default-rtdb.firebaseio.com/";
   }
 })();
 </script>
+  <style id="ppFullPolishV4Styles">
+  /* 1. Home Screen Banner Fit (Prevents "DECEM..." cutoff) */
+  #ppDailyHomeCard .ppd-banner {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 6px !important;
+    padding: 9px 12px !important;
+    font-size: 0.68rem !important;
+    letter-spacing: 0.03em !important;
+    white-space: nowrap !important;
+  }
+  #ppdBannerTitle {
+    overflow: visible !important;
+    text-overflow: unset !important;
+    flex-shrink: 0 !important;
+  }
+
+  .pph-quick-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-top: 12px;
+  }
+  .pph-quick-btn {
+    padding: 13px 12px;
+    border-radius: 14px;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    background: var(--pp-surface, #131c27);
+    color: var(--pp-text, #f8fafc);
+    font-weight: 800;
+    font-size: 0.82rem;
+    text-align: center;
+    cursor: pointer;
+  }
+  .pph-quick-btn.primary {
+    background: rgba(16, 185, 129, 0.14);
+    border-color: rgba(16, 185, 129, 0.35);
+    color: #34d399;
+  }
+
+  /* 2. Profile Screen Clean Spacing & Non-Wrapping XP Badges */
+  #ppViewProfile .pp-card:first-child > div:first-child {
+    align-items: center !important;
+    gap: 12px !important;
+  }
+  #ppViewProfile .pp-card:first-child h2,
+  #ppViewProfile .pp-card:first-child h3 {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .ppl-clean-xp-meta {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    width: 100%;
+    margin-top: 6px;
+    margin-bottom: 12px;
+    font-size: 0.74rem;
+    font-weight: 800;
+    color: var(--pp-muted, #94a3b8);
+  }
+  .ppm-mission-row {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 10px !important;
+  }
+  .ppm-mission-title {
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+    line-height: 1.3 !important;
+  }
+  .ppm-mission-xp {
+    flex: 0 0 auto !important;
+    white-space: nowrap !important;
+    font-weight: 800 !important;
+    font-size: 0.78rem !important;
+    color: var(--pp-accent, #10b981) !important;
+  }
+  .ppm-mission-pill {
+    flex: 0 0 auto !important;
+    white-space: nowrap !important;
+  }
+
+  /* 3. Play Screen Full-Width Custom Game Card & Active Arena */
+  .ppc-wide-card {
+    grid-column: 1 / -1 !important;
+    width: 100% !important;
+    margin-top: 2px;
+    padding: 16px;
+    border-radius: 18px;
+    background: linear-gradient(145deg, rgba(16, 185, 129, 0.14), rgba(19, 28, 39, 0.96));
+    border: 1px solid rgba(16, 185, 129, 0.32);
+    box-sizing: border-box;
+  }
+  .ppc-wide-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 4px;
+  }
+  .ppc-wide-title {
+    font-size: 1.05rem;
+    font-weight: 900;
+    color: var(--pp-text, #fff);
+  }
+  .ppc-wide-badge {
+    font-size: 0.68rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    padding: 4px 8px;
+    border-radius: 999px;
+    background: rgba(16, 185, 129, 0.2);
+    color: #34d399;
+  }
+  .ppc-wide-sub {
+    font-size: 0.78rem;
+    color: var(--pp-muted, #94a3b8);
+    margin-bottom: 12px;
+  }
+  .ppc-opt-label {
+    font-size: 0.7rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--pp-muted, #94a3b8);
+    margin: 8px 0 5px;
+  }
+  .ppc-chip-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .ppc-chip {
+    padding: 6px 10px;
+    border-radius: 10px;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    background: rgba(10, 16, 24, 0.65);
+    color: var(--pp-muted, #94a3b8);
+    font-size: 0.75rem;
+    font-weight: 800;
+    cursor: pointer;
+  }
+  .ppc-chip.active {
+    background: var(--pp-accent, #10b981);
+    border-color: var(--pp-accent, #10b981);
+    color: #052016;
+  }
+  .ppc-launch-btn {
+    width: 100%;
+    margin-top: 14px;
+    padding: 13px;
+    border-radius: 13px;
+    border: none;
+    background: var(--pp-accent, #10b981);
+    color: #052016;
+    font-size: 0.9rem;
+    font-weight: 900;
+    cursor: pointer;
+  }
+
+  /* Active Play Mode Arena */
+  #ppPlayStage {
+    display: none;
+    padding: 14px;
+    border-radius: 20px;
+    background: var(--pp-surface, #131c27);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+  }
+  #ppPlayStage.active {
+    display: block;
+  }
+  .pps-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 10px;
+    gap: 8px;
+  }
+  .pps-back {
+    padding: 6px 11px;
+    border-radius: 10px;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    background: rgba(255, 255, 255, 0.06);
+    color: var(--pp-text, #fff);
+    font-size: 0.76rem;
+    font-weight: 800;
+    cursor: pointer;
+  }
+  .pps-media {
+    width: 100%;
+    height: 155px;
+    border-radius: 14px;
+    background: rgba(0, 0, 0, 0.28);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    margin-bottom: 10px;
+  }
+  .pps-media img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+</style>
+
+<script>
+(function applyV4PolishAndCustomGames() {
+  const FALLBACK_ITEMS = [
+    { title: "In-N-Out Double-Double Meal", category: "Food & Dining", price: 11, wiki: "In-N-Out Burger" },
+    { title: "Omakase Sushi Dinner for Two", category: "Food & Dining", price: 420, wiki: "Omakase" },
+    { title: "White Alba Truffle (1 lb)", category: "Food & Dining", price: 950, wiki: "Piedmont white truffle" },
+    { title: "A5 Japanese Wagyu Ribeye Roast", category: "Food & Dining", price: 680, wiki: "Wagyu" },
+    { title: "Apple AirPods Max", category: "Tech & Gadgets", price: 549, wiki: "AirPods Max" },
+    { title: "Apple Vision Pro", category: "Tech & Gadgets", price: 3499, wiki: "Apple Vision Pro" },
+    { title: "Leica M11 Rangefinder Camera", category: "Tech & Gadgets", price: 8995, wiki: "Leica M11" },
+    { title: "NVIDIA H100 AI GPU", category: "Tech & Gadgets", price: 25000, wiki: "Hopper (microarchitecture)" },
+    { title: "Porsche 911 GT3 RS", category: "Cars & Luxury", price: 241300, wiki: "Porsche 911 GT3" },
+    { title: "Rolex Cosmograph Daytona", category: "Cars & Luxury", price: 32000, wiki: "Rolex Daytona" },
+    { title: "Ferrari SF90 Stradale", category: "Cars & Luxury", price: 524000, wiki: "Ferrari SF90 Stradale" },
+    { title: "Lamborghini Revuelto", category: "Cars & Luxury", price: 608000, wiki: "Lamborghini Revuelto" },
+    { title: "Bugatti Chiron Pur Sport", category: "Cars & Luxury", price: 3600000, wiki: "Bugatti Chiron" },
+    { title: "Gulfstream G650ER Private Jet", category: "Real Estate & Mega", price: 65000000, wiki: "Gulfstream G650" },
+    { title: "Beverly Hills Mega Mansion", category: "Real Estate & Mega", price: 85000000, wiki: "Beverly Hills" },
+    { title: "SpaceX Falcon 9 Rocket Launch", category: "Real Estate & Mega", price: 67000000, wiki: "Falcon 9" },
+    { title: "Superyacht Dilbar", category: "Real Estate & Mega", price: 600000000, wiki: "Dilbar (yacht)" },
+    { title: "James Webb Space Telescope", category: "Real Estate & Mega", price: 10000000000, wiki: "James Webb Space Telescope" }
+  ];
+
+  function getDeckItems(catFilter) {
+    const raw = Array.isArray(window.PRICEPOINT_CATALOG) && window.PRICEPOINT_CATALOG.length
+      ? window.PRICEPOINT_CATALOG
+      : FALLBACK_ITEMS;
+    const valid = raw.filter((it) => it && Number(it.price) >= 1 && Number(it.price) <= 10000000000);
+    if (!catFilter || catFilter === "All") return valid;
+
+    const filtered = valid.filter((it) => {
+      const c = (it.category || "").toLowerCase();
+      if (catFilter === "Food") return /food|drink|snack|grocer|dining|restaurant|coffee|beverage/.test(c);
+      if (catFilter === "Tech") return /tech|electronic|gadget|phone|computer|audio|camera/.test(c);
+      if (catFilter === "Cars & Luxury") return /car|auto|vehicle|watch|jewelry|luxury|art|collectible/.test(c);
+      if (catFilter === "Mega & Estates") return /real estate|house|mansion|yacht|jet|space|world|company|mega/.test(c);
+      return true;
+    });
+    return filtered.length >= 3 ? filtered : valid;
+  }
+
+  function getCatScale(item) {
+    const cat = ((item && item.category) || "").toLowerCase();
+    const actual = Math.max(1, Number(item && item.price) || 100);
+    let min = 1, max = 10000;
+    if (/food|drink|snack|grocer|dining|restaurant|coffee|beverage/.test(cat)) { min = 1; max = 1000; }
+    else if (/book|toy|game|apparel|cloth|fashion|shoe|sneaker|beauty|home|kitchen|sport/.test(cat)) { min = 1; max = 5000; }
+    else if (/tech|electronic|gadget|phone|computer|audio|camera/.test(cat)) { min = 10; max = 25000; }
+    else if (/car|auto|vehicle|motorcycle|boat|watch|jewelry|luxury|art|collectible/.test(cat)) { min = 500; max = 1000000; }
+    else if (/real estate|house|mansion|property|yacht|jet|aircraft|island/.test(cat)) { min = 50000; max = 250000000; }
+    else if (/world|space|stat|company|brand|billion|mega|landmark/.test(cat)) { min = 1000000; max = 10000000000; }
+    else if (actual <= 1000) { min = 1; max = 1000; }
+    else if (actual <= 25000) { min = 10; max = 25000; }
+    else if (actual <= 1000000) { min = 500; max = 1000000; }
+    else if (actual <= 250000000) { min = 50000; max = 250000000; }
+    else { min = 1000000; max = 10000000000; }
+    while (actual < min && min > 1) min = Math.max(1, Math.floor(min / 10));
+    while (actual > max) max *= 10;
+    return { min, max };
+  }
+
+  function smartRound(raw) {
+    if (raw < 25) return Math.max(1, Math.round(raw));
+    if (raw < 100) return Math.round(raw / 5) * 5;
+    if (raw < 1000) return Math.round(raw / 10) * 10;
+    if (raw < 10000) return Math.round(raw / 100) * 100;
+    if (raw < 100000) return Math.round(raw / 1000) * 1000;
+    if (raw < 1000000) return Math.round(raw / 10000) * 10000;
+    if (raw < 10000000) return Math.round(raw / 100000) * 100000;
+    if (raw < 100000000) return Math.round(raw / 1000000) * 1000000;
+    if (raw < 1000000000) return Math.round(raw / 10000000) * 10000000;
+    return Math.round(raw / 50000000) * 50000000;
+  }
+
+  function posToPrice(pos, scale) {
+    const t = Math.max(0, Math.min(1000, Number(pos))) / 1000;
+    const raw = scale.max <= 2000
+      ? scale.min + (scale.max - scale.min) * t
+      : scale.min * Math.pow(scale.max / scale.min, t);
+    return Math.max(scale.min, Math.min(scale.max, smartRound(raw)));
+  }
+
+  function formatMillionBillion(num) {
+    if (num >= 1e9) return (num / 1e9).toFixed(2).replace(/\.?0+$/, "") + " Billion";
+    if (num >= 1e6) return (num / 1e6).toFixed(2).replace(/\.?0+$/, "") + " Million";
+    return "";
+  }
+
+  function accColor(acc) {
+    return acc >= 80 ? "#10b981" : acc >= 50 ? "#eab308" : "#ef4444";
+  }
+
+  /* =====================================================================
+     PART 1: CLEAN HOME TAB (Remove redundant banner, Quick Categories, & mock feed)
+     ===================================================================== */
+  function polishHomeTab() {
+    const homeView = document.getElementById("ppViewHome");
+    const dailyCard = document.getElementById("ppDailyHomeCard");
+    if (!homeView || !dailyCard) return;
+
+    /* Remove the redundant top green hero banner above the real Daily Challenge card */
+    Array.from(homeView.children).forEach((child) => {
+      if (child === dailyCard || child.contains(dailyCard)) return;
+      const txt = child.textContent || "";
+      if (
+        /play today's challenge|bonus xp for completing today's run/i.test(txt) ||
+        /recent runs & friend challenges|player_\d+/i.test(txt) ||
+        /quick categories|tap to jump in/i.test(txt)
+      ) {
+        child.remove();
+      }
+    });
+
+    /* Also remove any orphaned "Quick Categories" / "Recent Runs" section headers inside Home */
+    homeView.querySelectorAll(".pp-section-head").forEach((head) => {
+      if (/quick categories|tap to jump in|recent runs|friend challenges/i.test(head.textContent || "")) {
+        const next = head.nextElementSibling;
+        if (next && next !== dailyCard && !next.contains(dailyCard) && /player_\d+/i.test(next.textContent || "")) {
+          next.remove();
+        }
+        head.remove();
+      }
+    });
+
+    /* Fix the "DECEM..." cutoff on the Daily Challenge banner */
+    const bannerTitle = document.getElementById("ppdBannerTitle");
+    if (bannerTitle) {
+      const prettyDate = new Date().toLocaleDateString("en-US", { month: "long", day: "numeric" }).toUpperCase();
+      bannerTitle.textContent = `DAILY • ${prettyDate}`;
+    }
+
+    /* Add a clean 2-button quick jump row right below the Daily Challenge card */
+    if (!document.getElementById("pphCleanQuickRow")) {
+      const quickRow = document.createElement("div");
+      quickRow.id = "pphCleanQuickRow";
+      quickRow.className = "pph-quick-row";
+      quickRow.innerHTML = `
+        <button class="pph-quick-btn primary" id="pphJumpPlayBtn">Solo & Custom Modes</button>
+        <button class="pph-quick-btn" id="pphJumpFriendsBtn">Race a Friend</button>
+      `;
+      dailyCard.insertAdjacentElement("afterend", quickRow);
+      document.getElementById("pphJumpPlayBtn").onclick = () => {
+        document.querySelector('[data-tab="ppViewPlay"]')?.click();
+      };
+      document.getElementById("pphJumpFriendsBtn").onclick = () => {
+        document.querySelector('[data-tab="ppViewFriends"]')?.click();
+      };
+    }
+  }
+
+  /* =====================================================================
+     PART 2: POLISH PROFILE TAB (Fix XP overlap & vertical "+10 / 0 / XP" wrap)
+     ===================================================================== */
+  function polishProfileTab() {
+    const profileView = document.getElementById("ppViewProfile");
+    if (!profileView) return;
+
+    /* Remove any misplaced subbar injected inside the top avatar/username row */
+    profileView.querySelectorAll(".ppl-xp-subbar").forEach((el) => el.remove());
+
+    const firstCard = profileView.querySelector(".pp-card");
+    if (firstCard) {
+      let rawXp = 0;
+      try {
+        rawXp = Math.max(0, Math.floor(Number(JSON.parse(localStorage.getItem("pp_social_state_v1") || "{}").xp) || 0));
+      } catch {}
+
+      const info = typeof window.ppGetLevelInfo === "function"
+        ? window.ppGetLevelInfo(rawXp)
+        : { level: Math.floor(rawXp / 250) + 1, currentStepXp: rawXp % 250, stepCost: 250, remainingXp: 250 - (rawXp % 250), pct: 30 };
+
+      /* Find the XP progress bar track (direct child or block before the 3 stat boxes) */
+      const bars = Array.from(firstCard.querySelectorAll("div")).filter((d) => {
+        const h = d.offsetHeight;
+        return h >= 4 && h <= 14 && d.offsetWidth > 180 && d.children.length === 1;
+      });
+
+      if (bars.length > 0) {
+        const track = bars[0];
+        const fill = track.firstElementChild;
+        if (fill) fill.style.width = `${info.pct}%`;
+
+        let metaRow = document.getElementById("pplCleanXpMeta");
+        if (!metaRow) {
+          metaRow = document.createElement("div");
+          metaRow.id = "pplCleanXpMeta";
+          metaRow.className = "ppl-clean-xp-meta";
+          track.insertAdjacentElement("afterend", metaRow);
+        }
+        metaRow.innerHTML = `
+          <span>${info.currentStepXp.toLocaleString()} / ${info.stepCost.toLocaleString()} XP to LVL ${info.level + 1}</span>
+          <span style="color:var(--pp-accent, #10b981);">${info.remainingXp.toLocaleString()} XP left</span>
+        `;
+      }
+    }
+
+    /* Fix Daily Missions & Achievements rows so "+100 XP" never wraps vertically */
+    let dailyDoneCount = 0;
+    try {
+      const today = new Date().toISOString().slice(0, 10);
+      const dSt = JSON.parse(localStorage.getItem("pp_daily_run_v2") || "{}");
+      if (dSt.date === today) dailyDoneCount = Math.min(5, Number(dSt.index) || 0);
+    } catch {}
+
+    profileView.querySelectorAll(".pp-card").forEach((card) => {
+      if (!/daily missions/i.test(card.textContent || "")) return;
+      card.querySelectorAll("div").forEach((row) => {
+        if (row.children.length !== 3) return;
+        const [titleEl, xpEl, pillEl] = row.children;
+        if (!/^\+\d+\s*XP$/i.test((xpEl.textContent || "").trim())) return;
+
+        row.classList.add("ppm-mission-row");
+        titleEl.classList.add("ppm-mission-title");
+        xpEl.classList.add("ppm-mission-xp");
+        pillEl.classList.add("ppm-mission-pill");
+
+        if (/daily challenge/i.test(titleEl.textContent || "")) {
+          titleEl.textContent = "Complete Today's 5-Item Daily Challenge";
+          pillEl.textContent = dailyDoneCount >= 5 ? "Completed (5/5)" : `In Progress (${dailyDoneCount}/5)`;
+          if (dailyDoneCount >= 5) {
+            pillEl.style.color = "#10b981";
+          }
+        }
+      });
+    });
+  }
+
+  /* =====================================================================
+     PART 3: WORKING PLAY MODES + WIDE 2-SPOT CUSTOM GAME BUILDER
+     ===================================================================== */
+  function setupWorkingPlayAndCustomBuilder() {
+    const playView = document.getElementById("ppViewPlay");
+    if (!playView) return;
+
+    const hub = document.getElementById("pp1HubOverview") || playView;
+    const modeGrid = hub.querySelector(".pp1-mode-grid") || document.getElementById("pp1OpenPriceGuess")?.parentElement;
+
+    /* Inject the full-width 2-spot Custom Game card below the 4 mode cards */
+    if (modeGrid && !document.getElementById("ppcCustomBuilderCard")) {
+      const wideCard = document.createElement("div");
+      wideCard.id = "ppcCustomBuilderCard";
+      wideCard.className = "ppc-wide-card";
+      wideCard.innerHTML = `
+        <div class="ppc-wide-head">
+          <div class="ppc-wide-title">Custom Price Guess Game</div>
+          <span class="ppc-wide-badge">Custom Match</span>
+        </div>
+        <div class="ppc-wide-sub">Build your own run — pick category, round count, and rules</div>
+
+        <div class="ppc-opt-label">Category</div>
+        <div class="ppc-chip-row" id="ppcCatChips">
+          <button type="button" class="ppc-chip active" data-val="All">All Mix</button>
+          <button type="button" class="ppc-chip" data-val="Food">Food</button>
+          <button type="button" class="ppc-chip" data-val="Tech">Tech</button>
+          <button type="button" class="ppc-chip" data-val="Cars & Luxury">Cars & Luxury</button>
+          <button type="button" class="ppc-chip" data-val="Mega & Estates">Mega & Estates</button>
+        </div>
+
+        <div class="ppc-opt-label">Rounds</div>
+        <div class="ppc-chip-row" id="ppcRoundChips">
+          <button type="button" class="ppc-chip active" data-val="5">5 Rounds</button>
+          <button type="button" class="ppc-chip" data-val="10">10 Rounds</button>
+          <button type="button" class="ppc-chip" data-val="15">15 Rounds</button>
+          <button type="button" class="ppc-chip" data-val="0">Endless</button>
+        </div>
+
+        <div class="ppc-opt-label">Rule</div>
+        <div class="ppc-chip-row" id="ppcRuleChips">
+          <button type="button" class="ppc-chip active" data-val="relaxed">Relaxed</button>
+          <button type="button" class="ppc-chip" data-val="timer15">15s / Round</button>
+          <button type="button" class="ppc-chip" data-val="sudden80">80%+ Sudden Death</button>
+        </div>
+
+        <button type="button" class="ppc-launch-btn" id="ppcStartCustomBtn">Start Custom Game</button>
+      `;
+      modeGrid.appendChild(wideCard);
+
+      wideCard.querySelectorAll(".ppc-chip-row").forEach((group) => {
+        group.addEventListener("click", (e) => {
+          const chip = e.target.closest(".ppc-chip");
+          if (!chip) return;
+          group.querySelectorAll(".ppc-chip").forEach((c) => c.classList.remove("active"));
+          chip.classList.add("active");
+        });
+      });
+    }
+
+    /* Build our self-contained, bulletproof Play Stage inside #ppViewPlay */
+    let stage = document.getElementById("ppPlayStage");
+    if (!stage) {
+      stage = document.createElement("div");
+      stage.id = "ppPlayStage";
+      playView.prepend(stage);
+    }
+
+    let timerHandle = null;
+
+    function closeStage() {
+      if (timerHandle) clearInterval(timerHandle);
+      stage.classList.remove("active");
+      stage.innerHTML = "";
+      if (hub) hub.style.display = "block";
+    }
+
+    function launchGame(opts) {
+      if (timerHandle) clearInterval(timerHandle);
+      const label = opts.label || "Price Guess";
+      const catFilter = opts.category || "All";
+      const maxRounds = Number(opts.rounds) || 0; // 0 = endless
+      const modeType = opts.rule || "relaxed"; // relaxed | blitz60 | timer15 | survival50 | sudden80
+
+      let deck = [...getDeckItems(catFilter)].sort(() => Math.random() - 0.5);
+      let round = 1;
+      let score = 0;
+      let accuracies = [];
+      let guess = 500;
+      let scale = { min: 1, max: 1000 };
+      let blitzLeft = 60.0;
+
+      if (hub) hub.style.display = "none";
+      stage.classList.add("active");
+
+      function finishRun(reasonText) {
+        if (timerHandle) clearInterval(timerHandle);
+        const avg = accuracies.length
+          ? Math.round(accuracies.reduce((a, b) => a + b, 0) / accuracies.length)
+          : 0;
+        const col = accColor(avg);
+
+        stage.innerHTML = `
+          <div class="pps-top">
+            <button type="button" class="pps-back" id="ppsBackNowBtn">← Modes</button>
+            <span style="font-size:0.76rem; font-weight:800; color:var(--pp-accent);">${label}</span>
+          </div>
+          <div style="text-align:center; padding:12px 4px;">
+            <div style="font-size:0.78rem; font-weight:800; color:${col}; text-transform:uppercase;">${reasonText}</div>
+            <div style="font-size:2rem; font-weight:900; margin:6px 0;">${score.toLocaleString()} <span style="font-size:0.9rem; color:var(--pp-muted);">pts</span></div>
+            <div style="font-size:0.84rem; color:var(--pp-muted); font-weight:700; margin-bottom:16px;">
+              ${accuracies.length} ${accuracies.length === 1 ? "Round" : "Rounds"} • <span style="color:${col};">${avg}% Avg Accuracy</span>
+            </div>
+            <button type="button" class="ppc-launch-btn" id="ppsReplayBtn">Play Again</button>
+          </div>
+        `;
+        document.getElementById("ppsBackNowBtn").onclick = closeStage;
+        document.getElementById("ppsReplayBtn").onclick = () => launchGame(opts);
+      }
+
+      if (modeType === "blitz60") {
+        timerHandle = setInterval(() => {
+          blitzLeft = Math.max(0, blitzLeft - 0.1);
+          const clockEl = document.getElementById("ppsClockVal");
+          if (clockEl) clockEl.textContent = blitzLeft.toFixed(1) + "s";
+          if (blitzLeft <= 0) finishRun("60s Time's Up!");
+        }, 100);
+      }
+
+      function renderRound() {
+        if (maxRounds > 0 && round > maxRounds) {
+          finishRun("Custom Match Complete!");
+          return;
+        }
+        if (deck.length === 0) {
+          deck = [...getDeckItems(catFilter)].sort(() => Math.random() - 0.5);
+        }
+        const item = deck.pop();
+        scale = getCatScale(item);
+        guess = posToPrice(500, scale);
+
+        if (modeType === "timer15") {
+          if (timerHandle) clearInterval(timerHandle);
+          let secLeft = 15.0;
+          timerHandle = setInterval(() => {
+            secLeft = Math.max(0, secLeft - 0.1);
+            const clockEl = document.getElementById("ppsClockVal");
+            if (clockEl) clockEl.textContent = secLeft.toFixed(1) + "s";
+            if (secLeft <= 0) {
+              clearInterval(timerHandle);
+              document.getElementById("ppsLockGuessBtn")?.click();
+            }
+          }, 100);
+        }
+
+        const roundLabel = maxRounds > 0 ? `${round} / ${maxRounds}` : `Round ${round}`;
+        const clockHtml = (modeType === "blitz60" || modeType === "timer15")
+          ? `<span id="ppsClockVal" style="color:#f59e0b; font-weight:900;">${modeType === "blitz60" ? blitzLeft.toFixed(1) + "s" : "15.0s"}</span>`
+          : "";
+
+        stage.innerHTML = `
+          <div class="pps-top">
+            <button type="button" class="pps-back" id="ppsBackNowBtn">← Modes</button>
+            ${clockHtml}
+            <span style="font-size:0.78rem; font-weight:800; color:var(--pp-muted);">${roundLabel} • ${score.toLocaleString()} pts</span>
+          </div>
+          <div class="pps-media" id="ppsMediaBox">
+            <span style="font-size:0.8rem; color:var(--pp-muted); font-weight:700;">${item.category || "Item"}</span>
+          </div>
+          <div style="font-size:0.74rem; font-weight:800; color:var(--pp-accent); text-transform:uppercase;">${item.category || "Item"}</div>
+          <div style="font-size:1.15rem; font-weight:900; margin:2px 0 10px;">${item.title}</div>
+
+          <div style="text-align:center; margin-bottom:8px;">
+            <div id="ppsAmtText" style="font-size:1.95rem; font-weight:900;">$${guess.toLocaleString()}</div>
+            <div id="ppsBigWord" style="display:none; font-size:0.76rem; font-weight:800; color:var(--pp-accent);"></div>
+          </div>
+
+          <input id="ppsSlider" type="range" min="0" max="1000" value="500" style="width:100%; margin-bottom:14px;" />
+
+          <div id="ppsActionZone">
+            <button type="button" class="ppc-launch-btn" id="ppsLockGuessBtn" style="margin-top:0;">Lock In Price</button>
+          </div>
+        `;
+
+        document.getElementById("ppsBackNowBtn").onclick = closeStage;
+
+        /* Load Wikipedia thumbnail cleanly */
+        const wikiTitle = item.wiki || item.title;
+        if (wikiTitle) {
+          const slug = encodeURIComponent(wikiTitle.replace(/\s+/g, "_"));
+          fetch(`https://en.wikipedia.org/api/rest_v1/page/summary/${slug}`)
+            .then((r) => (r.ok ? r.json() : null))
+            .then((data) => {
+              const src = data?.thumbnail?.source || "";
+              const box = document.getElementById("ppsMediaBox");
+              if (box && src && !/(svg|flag|logo|icon|map)/i.test(src)) {
+                box.innerHTML = `<img src="${src}" alt="" />`;
+              }
+            })
+            .catch(() => {});
+        }
+
+        const slider = document.getElementById("ppsSlider");
+        const amtEl = document.getElementById("ppsAmtText");
+        const wordEl = document.getElementById("ppsBigWord");
+
+        function updateSliderReadout(rawPos) {
+          guess = posToPrice(rawPos, scale);
+          amtEl.textContent = "$" + guess.toLocaleString();
+          const big = formatMillionBillion(guess);
+          if (big) {
+            wordEl.textContent = big;
+            wordEl.style.display = "block";
+          } else {
+            wordEl.style.display = "none";
+          }
+        }
+        updateSliderReadout(500);
+        slider.oninput = (e) => updateSliderReadout(e.target.value);
+
+        document.getElementById("ppsLockGuessBtn").onclick = () => {
+          if (modeType === "timer15" && timerHandle) clearInterval(timerHandle);
+          const actual = Number(item.price);
+          const ratio = Math.min(guess, actual) / Math.max(guess, actual);
+          const acc = Math.round(Math.pow(ratio, 0.65) * 100);
+          const col = accColor(acc);
+          const pts = acc * 10;
+          const xpGain = Math.max(12, Math.round(acc * 0.85));
+
+          score += pts;
+          accuracies.push(acc);
+
+          try {
+            const key = "pp_social_state_v1";
+            const st = JSON.parse(localStorage.getItem(key) || "{}");
+            st.xp = (Number(st.xp) || 0) + xpGain;
+            st.totalGuesses = (Number(st.totalGuesses) || 0) + 1;
+            if (acc >= 80) st.highAccHits = (Number(st.highAccHits) || 0) + 1;
+            localStorage.setItem(key, JSON.stringify(st));
+          } catch {}
+
+          const failedSurvival =
+            (modeType === "survival50" && acc < 50) ||
+            (modeType === "sudden80" && acc < 80);
+
+          const isLastCustom = maxRounds > 0 && round >= maxRounds;
+
+          document.getElementById("ppsActionZone").innerHTML = `
+            <div style="padding:12px; border-radius:14px; background:rgba(0,0,0,0.25); border:1px solid rgba(255,255,255,0.08);">
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+                <span style="font-size:0.78rem; color:var(--pp-muted); font-weight:700;">Actual Price</span>
+                <strong style="font-size:1.15rem; color:${col};">$${actual.toLocaleString()}</strong>
+              </div>
+              <div style="height:8px; border-radius:999px; background:rgba(255,255,255,0.08); overflow:hidden; margin-bottom:8px;">
+                <div style="height:100%; width:${acc}%; background:${col};"></div>
+              </div>
+              <div style="display:flex; justify-content:space-between; font-size:0.78rem; font-weight:800; margin-bottom:10px;">
+                <span style="color:${col};">${acc}% accurate</span>
+                <span style="color:${failedSurvival ? "#ef4444" : "var(--pp-accent)"};">${
+                  failedSurvival
+                    ? (modeType === "sudden80" ? "Eliminated (<80%)" : "Streak Ended (<50%)")
+                    : `+${pts} pts • +${xpGain} XP`
+                }</span>
+              </div>
+              <button type="button" class="ppc-launch-btn" id="ppsNextBtn" style="margin-top:0;">
+                ${failedSurvival || isLastCustom ? "See Final Scorecard" : "Next Item →"}
+              </button>
+            </div>
+          `;
+
+          document.getElementById("ppsNextBtn").onclick = () => {
+            if (failedSurvival) {
+              finishRun(modeType === "sudden80" ? "Missed 80% Target!" : "Streak Ended!");
+            } else if (isLastCustom) {
+              finishRun("Custom Match Complete!");
+            } else {
+              round += 1;
+              renderRound();
+            }
+          };
+        };
+      }
+
+      renderRound();
+    }
+
+    /* Delegated click handler on #ppViewPlay so every button works 100% of the time */
+    if (!playView.dataset.ppv4Delegated) {
+      playView.dataset.ppv4Delegated = "1";
+      playView.addEventListener("click", (e) => {
+        if (e.target.closest("#ppcStartCustomBtn")) {
+          const cat = document.querySelector("#ppcCatChips .ppc-chip.active")?.dataset.val || "All";
+          const rounds = Number(document.querySelector("#ppcRoundChips .ppc-chip.active")?.dataset.val || 5);
+          const rule = document.querySelector("#ppcRuleChips .ppc-chip.active")?.dataset.val || "relaxed";
+          launchGame({ label: `Custom • ${cat}`, category: cat, rounds, rule });
+          return;
+        }
+
+        const card = e.target.closest("#pp1OpenPriceGuess, #pp1OpenBlitz, #pp1OpenEndless, #pp1OpenDailyFromPlay, .pp1-mode-card");
+        if (!card) return;
+        const txt = (card.textContent || "").toLowerCase();
+
+        if (card.id === "pp1OpenDailyFromPlay" || txt.includes("daily showdown")) {
+          document.querySelector('[data-tab="ppViewHome"]')?.click();
+          document.getElementById("ppDailyHomeCard")?.scrollIntoView({ behavior: "smooth", block: "center" });
+        } else if (card.id === "pp1OpenBlitz" || txt.includes("60s timed blitz")) {
+          launchGame({ label: "60s Timed Blitz", category: "All", rounds: 0, rule: "blitz60" });
+        } else if (card.id === "pp1OpenEndless" || txt.includes("price survival") || txt.includes("endless streak")) {
+          launchGame({ label: "Price Survival", category: "All", rounds: 0, rule: "survival50" });
+        } else if (card.id === "pp1OpenPriceGuess" || txt.includes("classic price guess")) {
+          launchGame({ label: "Classic Price Guess", category: "All", rounds: 0, rule: "relaxed" });
+        }
+      });
+    }
+  }
+
+  function runAllPolish() {
+    polishHomeTab();
+    polishProfileTab();
+    setupWorkingPlayAndCustomBuilder();
+  }
+
+  runAllPolish();
+  document.querySelectorAll("[data-tab]").forEach((tabBtn) => {
+    tabBtn.addEventListener("click", () => setTimeout(runAllPolish, 35));
+  });
+})();
+</script>
 </body>
 </html>
