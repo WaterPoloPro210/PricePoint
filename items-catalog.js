@@ -1289,3 +1289,94 @@ window.PRICEPOINT_CATALOG.push(
     return true;
   });
 })();
+
+/* ============================================================================
+   PHASE 1: VERIFIED NON-PRICE HIGHER/LOWER DECKS
+   ============================================================================ */
+window.PRICEPOINT_EXTRA_DECKS = {
+  "Celebrity Followers": [
+    { title: "Cristiano Ronaldo", category: "Celebrity Followers", value: 640000000, displayValue: "640M followers", source: "Instagram (2025)", wiki: "Cristiano Ronaldo" },
+    { title: "Lionel Messi", category: "Celebrity Followers", value: 504000000, displayValue: "504M followers", source: "Instagram (2025)", wiki: "Lionel Messi" },
+    { title: "Selena Gomez", category: "Celebrity Followers", value: 423000000, displayValue: "423M followers", source: "Instagram (2025)", wiki: "Selena Gomez" },
+    { title: "Kylie Jenner", category: "Celebrity Followers", value: 395000000, displayValue: "395M followers", source: "Instagram (2025)", wiki: "Kylie Jenner" },
+    { title: "Dwayne Johnson", category: "Celebrity Followers", value: 394000000, displayValue: "394M followers", source: "Instagram (2025)", wiki: "Dwayne Johnson" },
+    { title: "Ariana Grande", category: "Celebrity Followers", value: 376000000, displayValue: "376M followers", source: "Instagram (2025)", wiki: "Ariana Grande" },
+    { title: "Kim Kardashian", category: "Celebrity Followers", value: 359000000, displayValue: "359M followers", source: "Instagram (2025)", wiki: "Kim Kardashian" },
+    { title: "Beyoncé", category: "Celebrity Followers", value: 313000000, displayValue: "313M followers", source: "Instagram (2025)", wiki: "Beyoncé" },
+    { title: "Justin Bieber", category: "Celebrity Followers", value: 294000000, displayValue: "294M followers", source: "Instagram (2025)", wiki: "Justin Bieber" },
+    { title: "Taylor Swift", category: "Celebrity Followers", value: 283000000, displayValue: "283M followers", source: "Instagram (2025)", wiki: "Taylor Swift" },
+    { title: "Virat Kohli", category: "Celebrity Followers", value: 270000000, displayValue: "270M followers", source: "Instagram (2025)", wiki: "Virat Kohli" },
+    { title: "Jennifer Lopez", category: "Celebrity Followers", value: 249000000, displayValue: "249M followers", source: "Instagram (2025)", wiki: "Jennifer Lopez" },
+    { title: "Neymar Jr", category: "Celebrity Followers", value: 226000000, displayValue: "226M followers", source: "Instagram (2025)", wiki: "Neymar" },
+    { title: "Zendaya", category: "Celebrity Followers", value: 180000000, displayValue: "180M followers", source: "Instagram (2025)", wiki: "Zendaya" },
+    { title: "LeBron James", category: "Celebrity Followers", value: 159000000, displayValue: "159M followers", source: "Instagram (2025)", wiki: "LeBron James" },
+    { title: "Billie Eilish", category: "Celebrity Followers", value: 121000000, displayValue: "121M followers", source: "Instagram (2025)", wiki: "Billie Eilish" },
+    { title: "MrBeast", category: "Celebrity Followers", value: 65000000, displayValue: "65M followers", source: "Instagram (2025)", wiki: "MrBeast" }
+  ],
+  "Movies": [
+    { title: "Avatar (2009)", category: "Movies", value: 2923706026, displayValue: "$2.92B box office", source: "Box Office Mojo", wiki: "Avatar (2009 film)" },
+    { title: "Avengers: Endgame", category: "Movies", value: 2799439100, displayValue: "$2.80B box office", source: "Box Office Mojo", wiki: "Avengers: Endgame" },
+    { title: "Avatar: The Way of Water", category: "Movies", value: 2320250281, displayValue: "$2.32B box office", source: "Box Office Mojo", wiki: "Avatar: The Way of Water" },
+    { title: "Titanic (1997)", category: "Movies", value: 2264743305, displayValue: "$2.26B box office", source: "Box Office Mojo", wiki: "Titanic (1997 film)" },
+    { title: "Star Wars: The Force Awakens", category: "Movies", value: 2071310218, displayValue: "$2.07B box office", source: "Box Office Mojo", wiki: "Star Wars: The Force Awakens" },
+    { title: "Avengers: Infinity War", category: "Movies", value: 2052415039, displayValue: "$2.05B box office", source: "Box Office Mojo", wiki: "Avengers: Infinity War" },
+    { title: "Spider-Man: No Way Home", category: "Movies", value: 1922598800, displayValue: "$1.92B box office", source: "Box Office Mojo", wiki: "Spider-Man: No Way Home" },
+    { title: "Inside Out 2", category: "Movies", value: 1698863816, displayValue: "$1.70B box office", source: "Box Office Mojo", wiki: "Inside Out 2" },
+    { title: "Jurassic World", category: "Movies", value: 1671537444, displayValue: "$1.67B box office", source: "Box Office Mojo", wiki: "Jurassic World" },
+    { title: "The Lion King (2019)", category: "Movies", value: 1663075401, displayValue: "$1.66B box office", source: "Box Office Mojo", wiki: "The Lion King (2019 film)" },
+    { title: "Top Gun: Maverick", category: "Movies", value: 1495696292, displayValue: "$1.50B box office", source: "Box Office Mojo", wiki: "Top Gun: Maverick" },
+    { title: "Barbie (2023)", category: "Movies", value: 1446938421, displayValue: "$1.45B box office", source: "Box Office Mojo", wiki: "Barbie (film)" },
+    { title: "The Super Mario Bros. Movie", category: "Movies", value: 1362566989, displayValue: "$1.36B box office", source: "Box Office Mojo", wiki: "The Super Mario Bros. Movie" },
+    { title: "Joker (2019)", category: "Movies", value: 1078958629, displayValue: "$1.08B box office", source: "Box Office Mojo", wiki: "Joker (2019 film)" },
+    { title: "Oppenheimer", category: "Movies", value: 975594978, displayValue: "$976M box office", source: "Box Office Mojo", wiki: "Oppenheimer (film)" },
+    { title: "Inception", category: "Movies", value: 839030630, displayValue: "$839M box office", source: "Box Office Mojo", wiki: "Inception" }
+  ],
+  "Geography": [
+    { title: "India", category: "Geography", value: 1441719852, displayValue: "1.44B population", source: "UN Population Division", wiki: "India" },
+    { title: "China", category: "Geography", value: 1425178782, displayValue: "1.43B population", source: "UN Population Division", wiki: "China" },
+    { title: "United States", category: "Geography", value: 341814420, displayValue: "342M population", source: "UN Population Division", wiki: "United States" },
+    { title: "Indonesia", category: "Geography", value: 279798049, displayValue: "280M population", source: "UN Population Division", wiki: "Indonesia" },
+    { title: "Pakistan", category: "Geography", value: 245209815, displayValue: "245M population", source: "UN Population Division", wiki: "Pakistan" },
+    { title: "Nigeria", category: "Geography", value: 229152217, displayValue: "229M population", source: "UN Population Division", wiki: "Nigeria" },
+    { title: "Brazil", category: "Geography", value: 217637297, displayValue: "218M population", source: "UN Population Division", wiki: "Brazil" },
+    { title: "Mexico", category: "Geography", value: 129388467, displayValue: "129M population", source: "UN Population Division", wiki: "Mexico" },
+    { title: "Japan", category: "Geography", value: 122631432, displayValue: "123M population", source: "UN Population Division", wiki: "Japan" },
+    { title: "Egypt", category: "Geography", value: 114484252, displayValue: "114M population", source: "UN Population Division", wiki: "Egypt" },
+    { title: "Germany", category: "Geography", value: 83252474, displayValue: "83.3M population", source: "UN Population Division", wiki: "Germany" },
+    { title: "United Kingdom", category: "Geography", value: 67961439, displayValue: "68.0M population", source: "UN Population Division", wiki: "United Kingdom" },
+    { title: "France", category: "Geography", value: 64881830, displayValue: "64.9M population", source: "UN Population Division", wiki: "France" },
+    { title: "South Korea", category: "Geography", value: 51741963, displayValue: "51.7M population", source: "UN Population Division", wiki: "South Korea" },
+    { title: "Canada", category: "Geography", value: 39107046, displayValue: "39.1M population", source: "UN Population Division", wiki: "Canada" },
+    { title: "Australia", category: "Geography", value: 26699482, displayValue: "26.7M population", source: "UN Population Division", wiki: "Australia" }
+  ],
+  "Sports": [
+    { title: "Rungrado 1st of May Stadium", category: "Sports", value: 114000, displayValue: "114,000 capacity", source: "StadiumDB", wiki: "Rungrado 1st of May Stadium" },
+    { title: "Michigan Stadium", category: "Sports", value: 107601, displayValue: "107,601 capacity", source: "NCAA", wiki: "Michigan Stadium" },
+    { title: "Beaver Stadium", category: "Sports", value: 106572, displayValue: "106,572 capacity", source: "NCAA", wiki: "Beaver Stadium" },
+    { title: "Ohio Stadium", category: "Sports", value: 102780, displayValue: "102,780 capacity", source: "NCAA", wiki: "Ohio Stadium" },
+    { title: "Melbourne Cricket Ground", category: "Sports", value: 100024, displayValue: "100,024 capacity", source: "MCG Official", wiki: "Melbourne Cricket Ground" },
+    { title: "Camp Nou", category: "Sports", value: 99354, displayValue: "99,354 capacity", source: "FC Barcelona", wiki: "Camp Nou" },
+    { title: "Wembley Stadium", category: "Sports", value: 90000, displayValue: "90,000 capacity", source: "Wembley Official", wiki: "Wembley Stadium" },
+    { title: "Rose Bowl", category: "Sports", value: 89702, displayValue: "89,702 capacity", source: "Rose Bowl Stadium", wiki: "Rose Bowl (stadium)" },
+    { title: "Santiago Bernabéu", category: "Sports", value: 83186, displayValue: "83,186 capacity", source: "Real Madrid CF", wiki: "Santiago Bernabéu Stadium" },
+    { title: "MetLife Stadium", category: "Sports", value: 82500, displayValue: "82,500 capacity", source: "MetLife Stadium", wiki: "MetLife Stadium" },
+    { title: "San Siro", category: "Sports", value: 75817, displayValue: "75,817 capacity", source: "AC Milan", wiki: "San Siro" },
+    { title: "Old Trafford", category: "Sports", value: 74310, displayValue: "74,310 capacity", source: "Manchester United", wiki: "Old Trafford" },
+    { title: "SoFi Stadium", category: "Sports", value: 70240, displayValue: "70,240 capacity", source: "SoFi Stadium", wiki: "SoFi Stadium" },
+    { title: "Madison Square Garden", category: "Sports", value: 19812, displayValue: "19,812 capacity", source: "MSG Official", wiki: "Madison Square Garden" }
+  ],
+  "Random Facts": [
+    { title: "Depth of Mariana Trench", category: "Random Facts", value: 36037, displayValue: "36,037 ft deep", source: "NOAA", wiki: "Mariana Trench" },
+    { title: "Height of Mount Everest", category: "Random Facts", value: 29032, displayValue: "29,032 ft tall", source: "National Geographic", wiki: "Mount Everest" },
+    { title: "Length of Great Wall of China", category: "Random Facts", value: 13171, displayValue: "13,171 miles", source: "NCHA China", wiki: "Great Wall of China" },
+    { title: "Height of Burj Khalifa", category: "Random Facts", value: 2717, displayValue: "2,717 ft tall", source: "CTBUH", wiki: "Burj Khalifa" },
+    { title: "Height of Eiffel Tower", category: "Random Facts", value: 1083, displayValue: "1,083 ft tall", source: "Tour Eiffel Official", wiki: "Eiffel Tower" },
+    { title: "Speed of Sound", category: "Random Facts", value: 767, displayValue: "767 mph", source: "NASA", wiki: "Speed of sound" },
+    { title: "Height of Statue of Liberty", category: "Random Facts", value: 305, displayValue: "305 ft tall", source: "National Park Service", wiki: "Statue of Liberty" },
+    { title: "Bones in Adult Human Body", category: "Random Facts", value: 206, displayValue: "206 bones", source: "Gray's Anatomy", wiki: "Human skeleton" },
+    { title: "Elements on Periodic Table", category: "Random Facts", value: 118, displayValue: "118 elements", source: "IUPAC", wiki: "Periodic table" },
+    { title: "Keys on a Standard Piano", category: "Random Facts", value: 88, displayValue: "88 keys", source: "Steinway & Sons", wiki: "Piano" },
+    { title: "Squares on a Chessboard", category: "Random Facts", value: 64, displayValue: "64 squares", source: "FIDE", wiki: "Chessboard" },
+    { title: "Cards in a Standard Deck", category: "Random Facts", value: 52, displayValue: "52 cards", source: "USPCC", wiki: "Standard 52-card deck" }
+  ]
+};
