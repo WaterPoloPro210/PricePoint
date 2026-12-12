@@ -19,6 +19,7 @@
       --accent: #38bdf8;
       --accent-glow: rgba(56, 189, 248, 0.25);
       --success: #22c55e;
+      --warning: #eab308;
       --danger: #ef4444;
       --gold: #f59e0b;
       --radius: 16px;
@@ -219,6 +220,165 @@
       to { opacity: 1; transform: translateY(0); }
     }
 
+    /* =========================================================================
+       3B. DAILY BLITZ TIMER, GAME JUICE BADGES & EMOJI SHARE CARD
+       ========================================================================= */
+    .challenge-banner {
+      display: none;
+      background: linear-gradient(135deg, var(--bg-card), var(--bg-secondary));
+      border: 1px solid var(--accent);
+      box-shadow: 0 4px 20px var(--accent-glow);
+      padding: 12px 16px;
+      border-radius: 14px;
+      margin-bottom: 16px;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .challenge-banner.active {
+      display: flex;
+    }
+
+    .mode-switch-bar {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .mode-switch-group {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .mode-pill {
+      background: var(--bg-secondary);
+      border: 1px solid var(--border-color);
+      color: var(--text-secondary);
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-size: 0.84rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+
+    .mode-pill.active {
+      background: var(--accent);
+      color: #090d16;
+      border-color: var(--accent);
+    }
+
+    .blitz-timer-wrap {
+      display: none;
+      margin-bottom: 14px;
+      padding: 10px 14px;
+      background: var(--bg-secondary);
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+    }
+
+    .blitz-timer-wrap.active {
+      display: block;
+    }
+
+    .blitz-timer-head {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.82rem;
+      font-weight: 800;
+      margin-bottom: 6px;
+      color: var(--text-primary);
+    }
+
+    .blitz-track {
+      width: 100%;
+      height: 10px;
+      background: rgba(255, 255, 255, 0.08);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .blitz-fill {
+      height: 100%;
+      width: 100%;
+      background: var(--success);
+      transition: background-color 0.2s ease;
+    }
+
+    .blitz-fill.warn {
+      background: var(--warning);
+    }
+
+    .blitz-fill.danger {
+      background: var(--danger);
+      animation: blitzPulse 0.4s infinite alternate;
+    }
+
+    @keyframes blitzPulse {
+      from { opacity: 1; }
+      to { opacity: 0.5; }
+    }
+
+    .accuracy-badge {
+      display: inline-block;
+      padding: 4px 11px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 800;
+      margin-top: 6px;
+    }
+
+    .accuracy-badge.grade-G {
+      background: rgba(34, 197, 94, 0.18);
+      color: #4ade80;
+      border: 1px solid var(--success);
+    }
+
+    .accuracy-badge.grade-Y {
+      background: rgba(234, 179, 8, 0.18);
+      color: #facc15;
+      border: 1px solid var(--warning);
+    }
+
+    .accuracy-badge.grade-R {
+      background: rgba(239, 68, 68, 0.18);
+      color: #f87171;
+      border: 1px solid var(--danger);
+    }
+
+    .summary-card {
+      margin-top: 16px;
+      padding: 18px;
+      background: var(--bg-secondary);
+      border: 1px solid var(--accent);
+      border-radius: 14px;
+    }
+
+    .rank-title-banner {
+      font-size: 1.2rem;
+      font-weight: 900;
+      color: var(--accent);
+      margin-bottom: 6px;
+    }
+
+    .share-preview-box {
+      background: rgba(0, 0, 0, 0.3);
+      border: 1px solid var(--border-color);
+      border-radius: 10px;
+      padding: 12px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.84rem;
+      white-space: pre-wrap;
+      color: var(--text-primary);
+      margin: 10px 0;
+    }
+
     .category-bar {
       display: flex;
       gap: 8px;
@@ -337,6 +497,7 @@
       font-weight: 900;
       color: var(--accent);
       letter-spacing: -0.02em;
+      font-variant-numeric: tabular-nums;
     }
 
     .guess-controls {
@@ -619,6 +780,12 @@
   </header>
 
   <main>
+    <!-- INCOMING URL CHALLENGE BANNER (?d=YYYY-MM-DD&s=...&g=...&k=...) -->
+    <div id="ppChallengeBanner" class="challenge-banner">
+      <span id="ppChallengeText" style="font-weight: 700;"></span>
+      <button class="btn-primary" id="btnAcceptChallenge">⚡ Play Daily Blitz</button>
+    </div>
+
     <!-- =======================================================================
          TAB 1: SOLO HIGHER / LOWER MODE
          ======================================================================= -->
@@ -663,12 +830,31 @@
     </section>
 
     <!-- =======================================================================
-         TAB 2: SOLO PRICE GUESS (5-ROUND PRECISION CHALLENGE)
+         TAB 2: SOLO PRICE GUESS & DAILY BLITZ CHALLENGE
          ======================================================================= -->
     <section id="tab-price-guess" class="tab-panel">
       <div class="panel-box">
-        <h2>Precision Price Challenge (Round <span id="pgRound">1</span> / 5)</h2>
-        <p>Estimate the exact USD value of the item below. Closer guesses earn up to <strong>1,000 points</strong> per round!</p>
+        <div class="mode-switch-bar">
+          <div class="mode-switch-group">
+            <button class="mode-pill active" id="btnModeStandard">🎯 Standard Precision</button>
+            <button class="mode-pill" id="btnModeDailyBlitz">⚡ Daily Blitz (15s/Round)</button>
+          </div>
+          <div class="stat-pill">Daily Streak: <strong id="hudDailyStreak">0🔥</strong></div>
+        </div>
+
+        <h2 id="pgHeading">Precision Price Challenge (Round <span id="pgRound">1</span> / 5)</h2>
+        <p id="pgSubtext">Estimate the exact USD value of the item below. Closer guesses earn up to <strong>1,000 points</strong> per round!</p>
+
+        <!-- 15-SECOND DAILY BLITZ COUNTDOWN BAR -->
+        <div id="ppBlitzWrap" class="blitz-timer-wrap">
+          <div class="blitz-timer-head">
+            <span>⚡ DAILY BLITZ COUNTDOWN</span>
+            <span id="ppBlitzSeconds">15.0s</span>
+          </div>
+          <div class="blitz-track">
+            <div id="ppBlitzFill" class="blitz-fill"></div>
+          </div>
+        </div>
 
         <div class="arena-grid" style="align-items: center;">
           <div class="item-img-wrap" style="border-radius: 12px;">
@@ -683,6 +869,17 @@
             </div>
             <div id="pgFeedback" style="margin-top: 14px; font-weight: 700;"></div>
             <button class="btn-primary" id="btnPgNext" style="margin-top: 12px; display:none;">Continue →</button>
+          </div>
+        </div>
+
+        <!-- END-OF-GAME SUMMARY, RANK TITLE & EMOJI SHARE CARD -->
+        <div id="pgSummaryBox" class="summary-card" style="display:none;">
+          <div id="ppRankTitle" class="rank-title-banner"></div>
+          <div id="pgFinalScoreText" style="font-weight: 700; margin-bottom: 6px;"></div>
+          <pre id="ppEmojiPreview" class="share-preview-box"></pre>
+          <div class="input-row">
+            <button class="btn-primary" id="btnCopyShareCard">📋 Copy Emoji Share Card</button>
+            <button class="icon-btn" id="btnPgRestart">🔄 Play Again</button>
           </div>
         </div>
       </div>
@@ -855,7 +1052,7 @@
   </main>
 
   <footer>
-    PricePoint • 1,000-Item Catalog • Live 1v1 Ranked & Private Rooms
+    PricePoint • 1,000-Item Catalog • Daily Blitz & Live 1v1 Ranked Arena
   </footer>
 
   <!-- =========================================================================
@@ -867,13 +1064,14 @@
   <script src="items-catalog.js"></script>
 
   <!-- =========================================================================
-       CORE GAME ENGINE, RANKED ELO & MULTIPLAYER SYNC
+       CORE GAME ENGINE, DAILY BLITZ, GAME JUICE & MULTIPLAYER SYNC
        ========================================================================= -->
   <script>
     /* -------------------------------------------------------------------------
-       ADJUSTABLE CONFIGURATION VARIABLES (Firebase URL Pre-Connected)
+       ADJUSTABLE CONFIGURATION VARIABLES (Firebase URL & Daily Blitz Settings)
        ------------------------------------------------------------------------- */
     const CONFIG = {
+      BASE_URL: "https://waterpolopro210.github.io/PricePoint/",
       FIREBASE_DB_URL: "https://pricepoint-game-default-rtdb.firebaseio.com",
       POLL_INTERVAL_MS: 1500,
       QUEUE_TIMEOUT_MS: 45000,
@@ -883,11 +1081,15 @@
       MP_PG_ROUNDS: 5,
       LOYALTY_DAYS_REQUIRED: 15,
       PRO_PREVIEW_DAYS: 3,
-      SOLO_PG_ROUNDS: 5
+      SOLO_PG_ROUNDS: 5,
+      DAILY_BLITZ_SECONDS: 15,
+      GREEN_MIN_PCT: 80,   // > 80% accuracy = 🟩
+      YELLOW_MIN_PCT: 50,  // > 50% accuracy = 🟨 (<= 50% = 🟥)
+      CHECKSUM_SALT: 7919
     };
 
     /* -------------------------------------------------------------------------
-       UTILITY FUNCTIONS (Formatting, Security Escaping, Seeded RNG & ELO Math)
+       UTILITY FUNCTIONS (Formatting, Seeded RNG, Accuracy Grading & ELO Math)
        ------------------------------------------------------------------------- */
     function formatPrice(val) {
       if (val >= 1e12) return "$" + (val / 1e12).toFixed(2) + "T";
@@ -904,7 +1106,7 @@
         .replace(/"/g, "&quot;");
     }
 
-    // Deterministic Mulberry32 PRNG so both multiplayer clients draw identical items
+    // Deterministic Mulberry32 PRNG so both multiplayer & daily clients draw identical items
     function createSeededRng(seed) {
       let a = seed >>> 0;
       return function() {
@@ -932,6 +1134,77 @@
         }
       }
       return deck;
+    }
+
+    function getTodayDateKey() {
+      const now = new Date();
+      const y = now.getFullYear();
+      const m = String(now.getMonth() + 1).padStart(2, "0");
+      const d = String(now.getDate()).padStart(2, "0");
+      return `${y}-${m}-${d}`;
+    }
+
+    function dateKeyToSeed(dateKey) {
+      let hash = 2166136261;
+      for (let i = 0; i < dateKey.length; i++) {
+        hash ^= dateKey.charCodeAt(i);
+        hash = Math.imul(hash, 16777619);
+      }
+      return hash >>> 0;
+    }
+
+    // Accuracy Grading: >80% = Green (🟩), >50% = Yellow (🟨), <=50% = Red (🟥)
+    function evaluateGuessAccuracy(guess, actualPrice) {
+      const cleanGuess = Number(guess) || 0;
+      const cleanActual = Number(actualPrice) || 1;
+      const ratio = cleanGuess <= 0
+        ? 0
+        : Math.min(cleanGuess, cleanActual) / Math.max(cleanGuess, cleanActual);
+
+      const accuracyPct = Math.round(ratio * 100);
+      const dollarDiff = Math.abs(cleanGuess - cleanActual);
+      const points = Math.round(ratio * 1000);
+
+      let grade = "R";
+      let emoji = "🟥";
+      if (accuracyPct > CONFIG.GREEN_MIN_PCT) {
+        grade = "G";
+        emoji = "🟩";
+      } else if (accuracyPct > CONFIG.YELLOW_MIN_PCT) {
+        grade = "Y";
+        emoji = "🟨";
+      }
+
+      return { ratio, accuracyPct, dollarDiff, points, grade, emoji };
+    }
+
+    function getPrecisionRankTitle(totalScore) {
+      if (totalScore >= 4500) return "🏆 Rank: Oracle of Retail";
+      if (totalScore >= 3800) return "💎 Rank: Sharp Appraiser";
+      if (totalScore >= 2800) return "🛒 Rank: Savvy Shopper";
+      if (totalScore >= 1800) return "👀 Rank: Window Browser";
+      return "🧾 Rank: Receipt Dodger";
+    }
+
+    // Slot-Machine Rolling Price Animation
+    function animateRollingPrice(element, actualPrice, durationMs = 780) {
+      if (!element) return;
+      element.style.display = "block";
+      const start = performance.now();
+      const minRoll = Math.max(1, actualPrice * 0.25);
+      const maxRoll = Math.max(10, actualPrice * 1.85);
+
+      function step(now) {
+        const progress = Math.min(1, (now - start) / durationMs);
+        if (progress < 1) {
+          const fakeVal = minRoll + Math.random() * (maxRoll - minRoll);
+          element.textContent = formatPrice(Math.round(fakeVal));
+          requestAnimationFrame(step);
+        } else {
+          element.textContent = formatPrice(actualPrice);
+        }
+      }
+      requestAnimationFrame(step);
     }
 
     function getRankTier(elo) {
@@ -984,6 +1257,7 @@
       }
 
       click() { this.playTone(520, 0.06, "triangle"); }
+      tick() { this.playTone(760, 0.04, "sine"); }
       correct(streak = 1) {
         const base = Math.min(440 + streak * 25, 880);
         this.playTone(base, 0.12, "sine", 0);
@@ -1002,6 +1276,74 @@
         this.muted = !this.muted;
         localStorage.setItem("pp_muted", String(this.muted));
         return this.muted;
+      }
+    }
+
+    /* -------------------------------------------------------------------------
+       SERVICE 1B: STANDALONE DAILY CHALLENGE, STREAK & EMOJI SHARE SERVICE
+       ------------------------------------------------------------------------- */
+    class DailyChallengeService {
+      buildChallengeUrl(dateKey, totalScore, gradesString) {
+        const raw = `${dateKey}|${totalScore}|${gradesString}|${CONFIG.CHECKSUM_SALT}`;
+        let checksum = 0;
+        for (let i = 0; i < raw.length; i++) {
+          checksum = (checksum * 31 + raw.charCodeAt(i)) >>> 0;
+        }
+        const params = new URLSearchParams({
+          d: dateKey,
+          s: String(totalScore),
+          g: gradesString,
+          k: checksum.toString(36)
+        });
+        return `${CONFIG.BASE_URL}?${params.toString()}`;
+      }
+
+      readIncomingChallenge() {
+        const params = new URLSearchParams(window.location.search);
+        const d = params.get("d");
+        const s = Number(params.get("s"));
+        const g = params.get("g");
+        const k = params.get("k");
+        if (!d || isNaN(s) || !g || !k) return null;
+
+        const raw = `${d}|${s}|${g}|${CONFIG.CHECKSUM_SALT}`;
+        let expected = 0;
+        for (let i = 0; i < raw.length; i++) {
+          expected = (expected * 31 + raw.charCodeAt(i)) >>> 0;
+        }
+        if (expected.toString(36) !== k) return null;
+        return { dateKey: d, targetScore: s, grades: g };
+      }
+
+      getDailyStats() {
+        return JSON.parse(localStorage.getItem("pp_daily_stats") || '{"streak":0,"lastDate":""}');
+      }
+
+      recordDailyCompletion(totalScore, gradesArray, accuraciesArray) {
+        const today = getTodayDateKey();
+        const stats = this.getDailyStats();
+        if (stats.lastDate !== today) {
+          stats.streak += 1;
+          stats.lastDate = today;
+          localStorage.setItem("pp_daily_stats", JSON.stringify(stats));
+        }
+
+        const squares = gradesArray
+          .map(g => (g === "G" ? "🟩" : g === "Y" ? "🟨" : "🟥"))
+          .join("");
+        const pctBreakdown = accuraciesArray.map(p => `${p}%`).join(" • ");
+        const rankText = getPrecisionRankTitle(totalScore).replace("Rank: ", "");
+        const shareUrl = this.buildChallengeUrl(today, totalScore, gradesArray.join(""));
+
+        const shareText = [
+          `⚡ PricePoint Daily Blitz (${today})`,
+          `Score: ${totalScore.toLocaleString()} / 5,000 • Streak: ${stats.streak}🔥`,
+          `${rankText}`,
+          `${squares} (${pctBreakdown})`,
+          `Beat my score: ${shareUrl}`
+        ].join("\n");
+
+        return { shareText, streak: stats.streak };
       }
     }
 
@@ -1574,7 +1916,7 @@
         const isActuallyHigher = right.price >= left.price;
         const won = (guessHigher && isActuallyHigher) || (!guessHigher && !isActuallyHigher);
 
-        document.getElementById("mpRightPrice").style.display = "block";
+        animateRollingPrice(document.getElementById("mpRightPrice"), right.price, 550);
         const cardRight = document.getElementById("mpCardRight");
 
         if (won) {
@@ -1623,16 +1965,18 @@
 
         document.getElementById("btnMpPgSubmit").disabled = true;
         const item = this.deck[this.roundIdx];
-        const ratio = Math.min(guess, item.price) / Math.max(guess, item.price);
-        const pts = Math.round(ratio * 1000);
-        this.myScore += pts;
+        const evalRes = evaluateGuessAccuracy(guess, item.price);
+        this.myScore += evalRes.points;
         this.roundIdx++;
 
-        if (pts >= 700) this.sound.correct(2);
-        else this.sound.click();
+        if (evalRes.grade === "G") this.sound.correct(2);
+        else if (evalRes.grade === "Y") this.sound.click();
+        else this.sound.wrong();
 
         document.getElementById("mpPgFeedback").innerHTML =
-          `Actual: <span style="color:var(--accent)">${formatPrice(item.price)}</span> • <strong>+${pts} pts</strong>`;
+          `Actual: <span id="mpPgRollingActual" style="color:var(--accent)">$0</span> • <strong>+${evalRes.points} pts</strong>
+           <span class="accuracy-badge grade-${evalRes.grade}">${evalRes.emoji} ${evalRes.accuracyPct}% accurate</span>`;
+        animateRollingPrice(document.getElementById("mpPgRollingActual"), item.price, 650);
 
         if (this.roundIdx >= CONFIG.MP_PG_ROUNDS) {
           this.myDone = true;
@@ -1640,7 +1984,7 @@
           await this.pushMyProgress();
         } else {
           await this.pushMyProgress();
-          setTimeout(() => this.loadMpPriceGuessRound(), 1100);
+          setTimeout(() => this.loadMpPriceGuessRound(), 1200);
         }
       }
 
@@ -1701,6 +2045,7 @@
     document.addEventListener("DOMContentLoaded", () => {
       const catalog = Array.isArray(window.PRICEPOINT_CATALOG) ? window.PRICEPOINT_CATALOG : [];
       const sound = new SoundEngine();
+      const dailyService = new DailyChallengeService();
       const photos = new WikiPhotoLoader();
       const social = new LiveSocialService();
       const loyalty = new LoyaltyTrialSystem();
@@ -1727,17 +2072,20 @@
         btnMute.textContent = muted ? "🔇 Muted" : "🔊 Sound";
       });
 
+      function switchTab(tabId) {
+        document.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === tabId));
+        document.querySelectorAll(".tab-panel").forEach(p => p.classList.toggle("active", p.id === `tab-${tabId}`));
+
+        if (tabId !== "price-guess") stopBlitzTimer();
+        if (tabId === "leaderboard") renderLeaderboard();
+        if (tabId === "pro-pass") renderProPass();
+        if (tabId === "multiplayer") renderFriends();
+      }
+
       document.querySelectorAll(".tab-btn").forEach(btn => {
         btn.addEventListener("click", () => {
           sound.click();
-          document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
-          document.querySelectorAll(".tab-panel").forEach(p => p.classList.remove("active"));
-          btn.classList.add("active");
-          document.getElementById(`tab-${btn.dataset.tab}`).classList.add("active");
-
-          if (btn.dataset.tab === "leaderboard") renderLeaderboard();
-          if (btn.dataset.tab === "pro-pass") renderProPass();
-          if (btn.dataset.tab === "multiplayer") renderFriends();
+          switchTab(btn.dataset.tab);
         });
       });
 
@@ -1818,7 +2166,7 @@
         const won = (guessHigher && isActuallyHigher) || (!guessHigher && !isActuallyHigher);
 
         document.getElementById("hlControls").style.display = "none";
-        document.getElementById("rightPrice").style.display = "block";
+        animateRollingPrice(document.getElementById("rightPrice"), rightItem.price, 650);
         document.getElementById("btnNextRound").style.display = "inline-block";
 
         const cardRight = document.getElementById("cardRight");
@@ -1851,54 +2199,236 @@
       });
 
       /* -----------------------------------------------------------------------
-         MODE 2: SOLO PRECISION PRICE GUESS
+         MODE 2: SOLO PRECISION PRICE GUESS + DAILY BLITZ (15s/ROUND + SHARE)
          ----------------------------------------------------------------------- */
+      let isDailyBlitz = false;
+      let pgDeck = [];
       let pgRound = 1;
       let pgScore = 0;
+      let pgGrades = [];
+      let pgAccuracies = [];
       let pgItem = null;
+      let pgRoundSubmitted = false;
+      let blitzRaf = null;
+      let blitzDeadline = 0;
+      let lastShareCardText = "";
+
+      function updateDailyStreakHud() {
+        const stats = dailyService.getDailyStats();
+        document.getElementById("hudDailyStreak").textContent = `${stats.streak}🔥`;
+      }
+
+      function stopBlitzTimer() {
+        if (blitzRaf) {
+          cancelAnimationFrame(blitzRaf);
+          blitzRaf = null;
+        }
+      }
+
+      function startBlitzTimer() {
+        stopBlitzTimer();
+        const wrap = document.getElementById("ppBlitzWrap");
+        const fill = document.getElementById("ppBlitzFill");
+        const secLabel = document.getElementById("ppBlitzSeconds");
+
+        if (!isDailyBlitz) {
+          wrap.classList.remove("active");
+          return;
+        }
+
+        wrap.classList.add("active");
+        const totalSec = CONFIG.DAILY_BLITZ_SECONDS;
+        blitzDeadline = performance.now() + totalSec * 1000;
+        let lastWholeSec = totalSec;
+
+        function tick(now) {
+          const remainingMs = Math.max(0, blitzDeadline - now);
+          const remainingSec = remainingMs / 1000;
+          const pct = (remainingSec / totalSec) * 100;
+
+          secLabel.textContent = `${remainingSec.toFixed(1)}s`;
+          fill.style.width = `${pct}%`;
+          fill.classList.toggle("warn", remainingSec <= 6 && remainingSec > 3);
+          fill.classList.toggle("danger", remainingSec <= 3);
+
+          const wholeSec = Math.ceil(remainingSec);
+          if (wholeSec !== lastWholeSec && wholeSec <= 3 && wholeSec > 0) {
+            sound.tick();
+          }
+          lastWholeSec = wholeSec;
+
+          if (remainingMs > 0) {
+            blitzRaf = requestAnimationFrame(tick);
+          } else {
+            blitzRaf = null;
+            submitSoloPriceGuess(true); // Auto-submit when timer expires
+          }
+        }
+        blitzRaf = requestAnimationFrame(tick);
+      }
+
+      function startPriceGuessSession(dailyBlitzMode = false) {
+        stopBlitzTimer();
+        isDailyBlitz = dailyBlitzMode;
+        pgRound = 1;
+        pgScore = 0;
+        pgGrades = [];
+        pgAccuracies = [];
+
+        document.getElementById("btnModeStandard").classList.toggle("active", !dailyBlitzMode);
+        document.getElementById("btnModeDailyBlitz").classList.toggle("active", dailyBlitzMode);
+        document.getElementById("pgSummaryBox").style.display = "none";
+
+        const seed = dailyBlitzMode
+          ? dateKeyToSeed(getTodayDateKey())
+          : (Date.now() ^ Math.floor(Math.random() * 1e9)) >>> 0;
+
+        pgDeck = buildSeededDeck(catalog, seed, CONFIG.SOLO_PG_ROUNDS);
+        loadPriceGuessRound();
+      }
 
       function loadPriceGuessRound() {
-        pgItem = pickDistinctItem(catalog, pgItem);
-        document.getElementById("pgRound").textContent = pgRound;
+        pgRoundSubmitted = false;
+        pgItem = pgDeck[pgRound - 1] || pickDistinctItem(catalog, pgItem);
+
+        const titlePrefix = isDailyBlitz
+          ? `⚡ Daily Blitz (${getTodayDateKey()}) — Round `
+          : `Precision Price Challenge (Round `;
+        const titleSuffix = isDailyBlitz ? ` / 5` : ` / 5)`;
+
+        document.getElementById("pgHeading").innerHTML = `${titlePrefix}<span id="pgRound">${pgRound}</span>${titleSuffix}`;
+        document.getElementById("pgSubtext").innerHTML = isDailyBlitz
+          ? `Beat the <strong>15-second timer</strong>! &gt;80% = 🟩 • &gt;50% = 🟨 • ≤50% = 🟥`
+          : `Estimate the exact USD value of the item below. Closer guesses earn up to <strong>1,000 points</strong> per round!`;
+
         document.getElementById("pgCat").textContent = pgItem.category;
         document.getElementById("pgTitle").textContent = pgItem.title;
-        document.getElementById("pgInput").value = "";
-        document.getElementById("pgFeedback").textContent = "";
+
+        const inputEl = document.getElementById("pgInput");
+        inputEl.value = "";
+        inputEl.disabled = false;
+        if (document.getElementById("tab-price-guess").classList.contains("active")) {
+          inputEl.focus();
+        }
+
+        document.getElementById("pgFeedback").innerHTML = "";
         document.getElementById("btnPgNext").style.display = "none";
         document.getElementById("btnPgSubmit").disabled = false;
         photos.loadInto(document.getElementById("pgImg"), pgItem);
+
+        if (document.getElementById("tab-price-guess").classList.contains("active")) {
+          startBlitzTimer();
+        }
       }
 
-      function submitSoloPriceGuess() {
-        const guess = Number(document.getElementById("pgInput").value);
-        if (!guess || guess <= 0) return;
+      function submitSoloPriceGuess(timedOut = false) {
+        if (pgRoundSubmitted) return;
+        const inputEl = document.getElementById("pgInput");
+        const rawGuess = Number(inputEl.value);
 
+        if (!timedOut && (!rawGuess || rawGuess <= 0)) return;
+
+        pgRoundSubmitted = true;
+        stopBlitzTimer();
+        inputEl.disabled = true;
         document.getElementById("btnPgSubmit").disabled = true;
-        const ratio = Math.min(guess, pgItem.price) / Math.max(guess, pgItem.price);
-        const pts = Math.round(ratio * 1000);
-        pgScore += pts;
 
-        if (pts >= 700) sound.correct(2);
-        else sound.click();
+        const guess = (!rawGuess || rawGuess <= 0) ? 0 : rawGuess;
+        const evalRes = evaluateGuessAccuracy(guess, pgItem.price);
+        pgScore += evalRes.points;
+        pgGrades.push(evalRes.grade);
+        pgAccuracies.push(evalRes.accuracyPct);
 
-        document.getElementById("pgFeedback").innerHTML =
-          `Actual Price: <span style="color:var(--accent)">${formatPrice(pgItem.price)}</span> • You earned <strong>+${pts} pts</strong> (Total: ${pgScore.toLocaleString()} / 5,000)`;
+        if (evalRes.grade === "G") sound.correct(2);
+        else if (evalRes.grade === "Y") sound.click();
+        else sound.wrong();
+
+        const timeoutNote = (timedOut && guess === 0) ? "⏰ Time's up! " : "";
+        document.getElementById("pgFeedback").innerHTML = `
+          <div>${timeoutNote}Actual Price: <span id="pgRollingActual" style="color:var(--accent); font-size:1.2rem;">$0</span>
+          • You earned <strong>+${evalRes.points} pts</strong> (Total: ${pgScore.toLocaleString()} / 5,000)</div>
+          <span class="accuracy-badge grade-${evalRes.grade}">${evalRes.emoji} ${evalRes.accuracyPct}% accurate</span>
+        `;
+        animateRollingPrice(document.getElementById("pgRollingActual"), pgItem.price, 780);
 
         const nextBtn = document.getElementById("btnPgNext");
-        nextBtn.textContent = pgRound >= CONFIG.SOLO_PG_ROUNDS ? "Play New 5-Round Set ↻" : "Next Item →";
+        nextBtn.textContent = pgRound >= CONFIG.SOLO_PG_ROUNDS ? "See Final Results 🏆" : "Next Item →";
         nextBtn.style.display = "inline-block";
       }
 
-      document.getElementById("btnPgSubmit").addEventListener("click", submitSoloPriceGuess);
+      function finishPriceGuessSession() {
+        document.getElementById("btnPgNext").style.display = "none";
+        document.getElementById("ppBlitzWrap").classList.remove("active");
+
+        const summaryBox = document.getElementById("pgSummaryBox");
+        summaryBox.style.display = "block";
+
+        const rankTitle = getPrecisionRankTitle(pgScore);
+        document.getElementById("ppRankTitle").textContent = rankTitle;
+        document.getElementById("pgFinalScoreText").textContent = `Final Score: ${pgScore.toLocaleString()} / 5,000 pts`;
+
+        if (isDailyBlitz) {
+          const dailyRes = dailyService.recordDailyCompletion(pgScore, pgGrades, pgAccuracies);
+          lastShareCardText = dailyRes.shareText;
+          updateDailyStreakHud();
+        } else {
+          const squares = pgGrades.map(g => (g === "G" ? "🟩" : g === "Y" ? "🟨" : "🟥")).join("");
+          const pcts = pgAccuracies.map(p => `${p}%`).join(" • ");
+          lastShareCardText = [
+            `🎯 PricePoint Precision Challenge`,
+            `Score: ${pgScore.toLocaleString()} / 5,000`,
+            `${rankTitle.replace("Rank: ", "")}`,
+            `${squares} (${pcts})`,
+            `Play free: ${CONFIG.BASE_URL}`
+          ].join("\n");
+        }
+
+        document.getElementById("ppEmojiPreview").textContent = lastShareCardText;
+      }
+
+      document.getElementById("btnModeStandard").addEventListener("click", () => {
+        sound.click();
+        startPriceGuessSession(false);
+      });
+
+      document.getElementById("btnModeDailyBlitz").addEventListener("click", () => {
+        sound.click();
+        startPriceGuessSession(true);
+      });
+
+      document.getElementById("btnPgSubmit").addEventListener("click", () => submitSoloPriceGuess(false));
       document.getElementById("pgInput").addEventListener("keydown", e => {
-        if (e.key === "Enter") submitSoloPriceGuess();
+        if (e.key === "Enter") submitSoloPriceGuess(false);
       });
 
       document.getElementById("btnPgNext").addEventListener("click", () => {
         sound.click();
-        if (pgRound >= CONFIG.SOLO_PG_ROUNDS) { pgRound = 1; pgScore = 0; }
-        else { pgRound++; }
-        loadPriceGuessRound();
+        if (pgRound >= CONFIG.SOLO_PG_ROUNDS) {
+          finishPriceGuessSession();
+        } else {
+          pgRound++;
+          loadPriceGuessRound();
+        }
+      });
+
+      document.getElementById("btnPgRestart").addEventListener("click", () => {
+        sound.click();
+        startPriceGuessSession(isDailyBlitz);
+      });
+
+      document.getElementById("btnCopyShareCard").addEventListener("click", () => {
+        if (!lastShareCardText) return;
+        navigator.clipboard?.writeText(lastShareCardText);
+        sound.click();
+        const btn = document.getElementById("btnCopyShareCard");
+        btn.textContent = "✅ Copied Challenge Card!";
+        setTimeout(() => (btn.textContent = "📋 Copy Emoji Share Card"), 2000);
+      });
+
+      document.getElementById("btnAcceptChallenge").addEventListener("click", () => {
+        sound.click();
+        switchTab("price-guess");
+        startPriceGuessSession(true);
       });
 
       /* -----------------------------------------------------------------------
@@ -2055,9 +2585,19 @@
         });
       });
 
+      // Check for incoming ?d=YYYY-MM-DD challenge link on page load
+      const incomingChallenge = dailyService.readIncomingChallenge();
+      if (incomingChallenge) {
+        const banner = document.getElementById("ppChallengeBanner");
+        const text = document.getElementById("ppChallengeText");
+        text.textContent = `🎯 Daily Blitz Challenge (${incomingChallenge.dateKey}): Beat ${incomingChallenge.targetScore.toLocaleString()} pts!`;
+        banner.classList.add("active");
+      }
+
       // Initial Boot
+      updateDailyStreakHud();
       startHigherLower(true);
-      loadPriceGuessRound();
+      startPriceGuessSession(false);
       renderFriends();
       renderProPass();
     });
