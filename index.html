@@ -7758,5 +7758,1202 @@ const RTDB_URL = "https://pricepoint-game-default-rtdb.firebaseio.com/";
   observer.observe(document.documentElement, { childList: true, subtree: true });
 })();
 </script>  
+  <style id="ppV3PolishStyles">
+  /* Remove all bottom slider ticks/notches everywhere */
+  .ppd-ticks,
+  .ppv2-ticks,
+  .pp1-scale-ticks {
+    display: none !important;
+  }
+
+  /* Keep the Daily Challenge banner text crisp on one line */
+  .ppd-banner {
+    gap: 8px;
+    white-space: nowrap;
+  }
+  #ppdBannerTitle {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+</style>
+
+<script>
+(function upgradeDailyAndCategorySliders() {
+  const DAILY_TOTAL = 5;
+
+  function getPrettyDate(d = new Date()) {
+    return d.toLocaleDateString("en-US", { month: "long", day: "numeric" });
+  }
+
+  function todayIso() {
+    return new Date().toISOString().slice(0, 10);
+  }
+
+  /* ---------- 1. CATEGORY-BASED SLIDER SCALING ---------- */
+  function getCategoryScale(item) {
+    const cat = ((item && item.category) || "").toLowerCase();
+    const actual = Math.max(1, Number(item && item.price) || 100);
+
+    let min = 1;
+    let max = 10000;
+
+    if (/food|drink|snack|grocer|dining|restaurant|coffee|beverage|fast food/.test(cat)) {
+      min = 1;
+      max = 1000;
+    } else if (/book|toy|game|apparel|cloth|fashion|shoe|sneaker|beauty|home|kitchen|sport|fitness/.test(cat)) {
+      min = 1;
+      max = 5000;
+    } else if (/tech|electronic|gadget|phone|computer|audio|camera/.test(cat)) {
+      min = 10;
+      max = 25000;
+    } else if (/car|auto|vehicle|motorcycle|boat|watch|jewelry|luxury|art|collectible|antique/.test(cat)) {
+      min = 500;
+      max = 1000000;
+    } else if (/real estate|house|mansion|property|yacht|jet|aircraft|island/.test(cat)) {
+      min = 50000;
+      max = 250000000;
+    } else if (/world|space|stat|company|brand|billion|mega|landmark/.test(cat)) {
+      min = 1000000;
+      max = 10000000000;
+    } else {
+      if (actual <= 1000) { min = 1; max = 1000; }
+      else if (actual <= 25000) { min = 10; max = 25000; }
+      else if (actual <= 1000000) { min = 500; max = 1000000; }
+      else if (actual <= 250000000) { min = 50000; max = 250000000; }
+      else { min = 1000000; max = 10000000000; }
+    }
+
+    /* Guarantee the actual price always sits cleanly inside the slider bounds */
+    while (actual < min && min > 1) {
+      min = Math.max(1, Math.floor(min / 10));
+    }
+    while (actual > max) {
+      max = max * 10;
+    }
+
+    return { min, max };
+  }
+
+  function smartRound(raw) {
+    if (raw < 25) return Math.max(1, Math.round(raw));
+    if (raw < 100) return Math.round(raw / 5) * 5;
+    if (raw < 1000) return Math.round(raw / 10) * 10;
+    if (raw < 10000) return Math.round(raw / 100) * 100;
+    if (raw < 100000) return Math.round(raw / 1000) * 1000;
+    if (raw < 1000000) return Math.round(raw / 10000) * 10000;
+    if (raw < 10000000) return Math.round(raw / 100000) * 100000;
+    if (raw < 100000000) return Math.round(raw / 1000000) * 1000000;
+    if (raw < 1000000000) return Math.round(raw / 10000000) * 10000000;
+    return Math.round(raw / 50000000) * 50000000;
+  }
+
+  function posToScaledPrice(pos, scale) {
+    const t = Math.max(0, Math.min(1000, Number(pos))) / 1000;
+    /* Use a smooth linear scale for smaller ranges (like Food $1-$1,000), logarithmic for wide ranges */
+    if (scale.max <= 2000) {
+      const raw = scale.min + (scale.max - scale.min) * t;
+      return Math.max(scale.min, Math.min(scale.max, smartRound(raw)));
+    }
+    const raw = scale.min * Math.pow(scale.max / scale.min, t);
+    return Math.max(scale.min, Math.min(scale.max, smartRound(raw)));
+  }
+
+  function priceToScaledPos(price, scale) {
+    const clamped = Math.max(scale.min, Math.min(scale.max, price));
+    if (scale.max <= 2000) {
+      return Math.round(((clamped - scale.min) / (scale.max - scale.min)) * 1000);
+    }
+    const t = Math.log(clamped / scale.min) / Math.log(scale.max / scale.min);
+    return Math.round(t * 1000);
+  }
+
+  function formatMillionBillionOnly(num) {
+    if (num >= 1e9) return (num / 1e9).toFixed(2).replace(/\.?0+$/, "") + " Billion";
+    if (num >= 1e6) return (num / 1e6).toFixed(2).replace(/\.?0+$/, "") + " Million";
+    return "";
+  }
+
+  function getAccuracyColor(acc) {
+    if (acc >= 80) return "#10b981"; // Green
+    if (acc >= 50) return "#eab308"; // Yellow
+    return "#ef4444";                // Red
+  }
+
+  /* ---------- 2. CLEAN TOP HOME BANNER COPY & DATE ---------- */
+  function scrubHomeCopy() {
+    const prettyDate = getPrettyDate();
+    const homeView = document.getElementById("ppViewHome");
+    if (!homeView) return;
+
+    homeView.querySelectorAll("h1, h2, h3, div, p, span").forEach((el) => {
+      if (el.children.length > 0) return;
+      const txt = el.textContent.trim();
+
+      if (/^Daily Showdown\s*#\d{4}-\d{2}-\d{2}$/i.test(txt)) {
+        el.textContent = `Daily Showdown • ${prettyDate}`;
+      } else if (/seeded Higher or Lower matchups/i.test(txt)) {
+        el.textContent =
+          "5 seeded Price Guess rounds across everyday goods, tech, luxury, cars, and world treasures. Everyone plays the exact same deck today.";
+      } else if (/Complete Today's 10-Item Daily Challenge/i.test(txt)) {
+        el.textContent = "Complete Today's 5-Item Daily Challenge";
+      }
+    });
+
+    /* Make Quick Category pills on Home launch Price Guess instead of Higher/Lower */
+    homeView.querySelectorAll(".pp-story-item, [data-cat], .pp-cat-pill").forEach((pill) => {
+      if (pill.dataset.ppv3Wired) return;
+      pill.dataset.ppv3Wired = "1";
+      const label = pill.textContent.trim();
+      if (!label) return;
+      pill.addEventListener("click", (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        document.querySelector('[data-tab="ppViewPlay"]')?.click();
+        setTimeout(() => {
+          document.getElementById("pp1OpenPriceGuess")?.click();
+        }, 40);
+      }, true);
+    });
+  }
+
+  scrubHomeCopy();
+
+  /* ---------- 3. REBUILD 5-ROUND DAILY CHALLENGE ON HOME ---------- */
+  const dailyCard = document.getElementById("ppDailyHomeCard");
+  if (dailyCard) {
+    const today = todayIso();
+    const prettyDate = getPrettyDate();
+
+    function getDailyState5() {
+      try {
+        const saved = JSON.parse(localStorage.getItem("pp_daily_run_v2") || "null");
+        if (saved && saved.date === today) {
+          if (saved.index >= DAILY_TOTAL) {
+            saved.index = DAILY_TOTAL;
+            saved.completed = true;
+          }
+          saved.accuracies = (saved.accuracies || []).slice(0, DAILY_TOTAL);
+          return saved;
+        }
+      } catch {}
+      return { date: today, index: 0, score: 0, accuracies: [], completed: false };
+    }
+
+    function saveDailyState5(st) {
+      try {
+        localStorage.setItem("pp_daily_run_v2", JSON.stringify(st));
+        const mainKey = "pp_social_state_v1";
+        const mainSt = JSON.parse(localStorage.getItem(mainKey) || "{}");
+        mainSt.dailyDate = st.date;
+        mainSt.dailyScore = st.score;
+        localStorage.setItem(mainKey, JSON.stringify(mainSt));
+      } catch {}
+    }
+
+    function buildToday5Deck() {
+      const raw = Array.isArray(window.PRICEPOINT_CATALOG) ? window.PRICEPOINT_CATALOG : [];
+      const catalog = raw.filter((it) => it && Number(it.price) >= 1 && Number(it.price) <= 10000000000);
+      if (catalog.length === 0) return [];
+
+      let seed = 0;
+      for (let i = 0; i < today.length; i++) {
+        seed = (seed * 31 + today.charCodeAt(i)) % 2147483647;
+      }
+      if (seed <= 0) seed = 4242;
+      const rng = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+      return [...catalog].sort(() => rng() - 0.5).slice(0, DAILY_TOTAL);
+    }
+
+    let deck5 = [];
+    let activeScale = { min: 1, max: 1000 };
+    let currentGuess = 500;
+
+    function setDailyGuess(val) {
+      currentGuess = Math.max(activeScale.min, Math.min(activeScale.max, Math.round(val)));
+      const pos = priceToScaledPos(currentGuess, activeScale);
+      const slider = document.getElementById("ppdSlider");
+      if (slider) {
+        slider.value = pos;
+        const pct = (pos / 1000) * 100;
+        slider.style.background = `linear-gradient(90deg, var(--pp-accent) ${pct}%, var(--pp-surface-2) ${pct}%)`;
+      }
+      const amtEl = document.getElementById("ppdAmount");
+      if (amtEl) amtEl.textContent = "$" + currentGuess.toLocaleString();
+
+      const bigText = formatMillionBillionOnly(currentGuess);
+      const bigEl = document.getElementById("ppdBigWord");
+      if (bigEl) {
+        if (bigText) {
+          bigEl.textContent = bigText;
+          bigEl.style.display = "inline-block";
+        } else {
+          bigEl.style.display = "none";
+        }
+      }
+    }
+
+    async function loadDailyPhoto(wikiTitle) {
+      const imgEl = document.getElementById("ppdImg");
+      const phEl = document.getElementById("ppdPlaceholder");
+      if (!imgEl || !phEl) return;
+      imgEl.style.display = "none";
+      phEl.style.display = "flex";
+      if (!wikiTitle) return;
+
+      try {
+        const slug = encodeURIComponent(wikiTitle.replace(/\s+/g, "_"));
+        const res = await fetch(`https://en.wikipedia.org/api/rest_v1/page/summary/${slug}`);
+        if (!res.ok) return;
+        const data = await res.json();
+        const src = data?.thumbnail?.source || "";
+        if (src && !/(svg|flag|logo|icon|map)/i.test(src)) {
+          imgEl.onload = () => {
+            phEl.style.display = "none";
+            imgEl.style.display = "block";
+          };
+          imgEl.src = src;
+        }
+      } catch {}
+    }
+
+    function renderDaily5Summary(st) {
+      const playBody = document.getElementById("ppdPlayBody");
+      const box = document.getElementById("ppdCompleteBody");
+      if (!playBody || !box) return;
+      playBody.style.display = "none";
+      box.style.display = "block";
+
+      const avgAcc = st.accuracies.length
+        ? Math.round(st.accuracies.reduce((a, b) => a + b, 0) / st.accuracies.length)
+        : 0;
+      const avgColor = getAccuracyColor(avgAcc);
+
+      box.innerHTML = `
+        <div style="font-size:0.78rem; font-weight:800; color:var(--pp-green); text-transform:uppercase; letter-spacing:0.05em;">Today's Run Complete</div>
+        <div style="font-size:2rem; font-weight:900; margin:4px 0;">${st.score.toLocaleString()} <span style="font-size:0.95rem; color:var(--pp-muted); font-weight:700;">/ 5,000 pts</span></div>
+
+        <div class="ppd-summary-grid">
+          <div class="ppd-stat-box">
+            <div class="ppd-stat-val">5 / 5</div>
+            <div class="ppd-stat-lbl">Items</div>
+          </div>
+          <div class="ppd-stat-box">
+            <div class="ppd-stat-val" style="color:${avgColor};">${avgAcc}%</div>
+            <div class="ppd-stat-lbl">Avg Accuracy</div>
+          </div>
+          <div class="ppd-stat-box">
+            <div class="ppd-stat-val">${prettyDate}</div>
+            <div class="ppd-stat-lbl">Daily Challenge</div>
+          </div>
+        </div>
+
+        <button class="ppd-btn" id="ppdShareScoreBtn">Share Daily Score</button>
+        <button class="ppd-btn-secondary" id="ppdGoFreePlayBtn">Play Unlimited Modes</button>
+      `;
+
+      document.getElementById("ppdShareScoreBtn").onclick = () => {
+        const shareText = `PricePoint Daily (${prettyDate}): ${st.score.toLocaleString()}/5,000 pts (${avgAcc}% avg) | Play: ${window.location.origin}${window.location.pathname}`;
+        navigator.clipboard?.writeText(shareText).catch(() => {});
+        const btn = document.getElementById("ppdShareScoreBtn");
+        btn.textContent = "Copied Result to Clipboard!";
+        setTimeout(() => { btn.textContent = "Share Daily Score"; }, 2200);
+      };
+
+      document.getElementById("ppdGoFreePlayBtn").onclick = () => {
+        document.querySelector('[data-tab="ppViewPlay"]')?.click();
+      };
+    }
+
+    function renderDaily5Round() {
+      if (deck5.length === 0) deck5 = buildToday5Deck();
+      if (deck5.length === 0) {
+        setTimeout(renderDaily5Round, 250);
+        return;
+      }
+
+      const st = getDailyState5();
+      const bannerEl = document.getElementById("ppdBannerTitle");
+      if (bannerEl) bannerEl.textContent = `DAILY CHALLENGE • ${prettyDate.toUpperCase()}`;
+
+      if (st.completed || st.index >= DAILY_TOTAL) {
+        renderDaily5Summary(st);
+        return;
+      }
+
+      document.getElementById("ppdPlayBody").style.display = "block";
+      document.getElementById("ppdCompleteBody").style.display = "none";
+
+      const item = deck5[st.index];
+      activeScale = getCategoryScale(item);
+
+      document.getElementById("ppdCatBadge").textContent = item.category || "Item";
+      document.getElementById("ppdRoundBadge").textContent = `${st.index + 1} / ${DAILY_TOTAL} • ${st.score.toLocaleString()} pts`;
+      document.getElementById("ppdTitle").textContent = item.title;
+      document.getElementById("ppdControls").style.display = "block";
+      document.getElementById("ppdResultBox").style.display = "none";
+
+      /* Start slider at the natural midpoint of this category's price scale */
+      setDailyGuess(posToScaledPrice(500, activeScale));
+      loadDailyPhoto(item.wiki || item.title);
+    }
+
+    /* Replace slider & lock button listeners cleanly */
+    const oldSlider = document.getElementById("ppdSlider");
+    if (oldSlider) {
+      const freshSlider = oldSlider.cloneNode(true);
+      oldSlider.replaceWith(freshSlider);
+      freshSlider.addEventListener("input", (e) => {
+        setDailyGuess(posToScaledPrice(e.target.value, activeScale));
+      });
+    }
+
+    const oldLockBtn = document.getElementById("ppdLockBtn");
+    if (oldLockBtn) {
+      const freshLockBtn = oldLockBtn.cloneNode(true);
+      oldLockBtn.replaceWith(freshLockBtn);
+      freshLockBtn.addEventListener("click", () => {
+        const st = getDailyState5();
+        const item = deck5[st.index];
+        if (!item) return;
+
+        const actual = Number(item.price);
+        const ratio = Math.min(currentGuess, actual) / Math.max(currentGuess, actual);
+        const accuracy = Math.round(Math.pow(ratio, 0.65) * 100);
+        const accColor = getAccuracyColor(accuracy);
+        const pts = accuracy * 10;
+        const xpGain = Math.max(15, Math.round(accuracy * 0.9));
+
+        st.score += pts;
+        st.accuracies.push(accuracy);
+        st.index += 1;
+        if (st.index >= DAILY_TOTAL) st.completed = true;
+        saveDailyState5(st);
+
+        try {
+          const mainKey = "pp_social_state_v1";
+          const mainSt = JSON.parse(localStorage.getItem(mainKey) || "{}");
+          mainSt.xp = (Number(mainSt.xp) || 0) + xpGain;
+          mainSt.totalGuesses = (Number(mainSt.totalGuesses) || 0) + 1;
+          if (accuracy >= 80) mainSt.highAccHits = (Number(mainSt.highAccHits) || 0) + 1;
+          localStorage.setItem(mainKey, JSON.stringify(mainSt));
+        } catch {}
+
+        document.getElementById("ppdRoundBadge").textContent = `${Math.min(st.index + 1, DAILY_TOTAL)} / ${DAILY_TOTAL} • ${st.score.toLocaleString()} pts`;
+        document.getElementById("ppdControls").style.display = "none";
+
+        const resBox = document.getElementById("ppdResultBox");
+        resBox.style.display = "block";
+        resBox.innerHTML = `
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <span style="font-size:0.8rem; color:var(--pp-muted); font-weight:700;">Actual Price</span>
+            <strong style="font-size:1.18rem; color:${accColor};">$${actual.toLocaleString()}</strong>
+          </div>
+          <div class="pp1-acc-bar"><div class="pp1-acc-fill" style="width:${accuracy}%; background:${accColor};"></div></div>
+          <div style="display:flex; justify-content:space-between; align-items:center; font-size:0.8rem; font-weight:800; margin-bottom:12px;">
+            <span style="color:${accColor};">${accuracy}% accurate ($${currentGuess.toLocaleString()})</span>
+            <span style="color:var(--pp-accent);">+${pts} pts • +${xpGain} XP</span>
+          </div>
+          <button class="ppd-btn" id="ppdNextBtn">${st.completed ? "See Daily Scorecard" : `Next Item (${st.index + 1}/${DAILY_TOTAL})`}</button>
+        `;
+
+        document.getElementById("ppdNextBtn").onclick = renderDaily5Round;
+      });
+    }
+
+    renderDaily5Round();
+  }
+
+  /* ---------- 4. APPLY CATEGORY SCALING & GREEN/YELLOW/RED TO PLAY MODES ---------- */
+  const v2Arena = document.getElementById("ppPureArenaV2");
+  if (v2Arena) {
+    let v2Scale = { min: 1, max: 1000 };
+    let v2Guess = 500;
+    let v2Deck = [];
+    let v2Item = null;
+    let v2Round = 1;
+    let v2Score = 0;
+    let v2Mode = "classic";
+    let v2Timer = null;
+
+    function getCatalogAll() {
+      const raw = Array.isArray(window.PRICEPOINT_CATALOG) ? window.PRICEPOINT_CATALOG : [];
+      return raw.filter((it) => it && Number(it.price) >= 1 && Number(it.price) <= 10000000000);
+    }
+
+    function setV2Guess(val) {
+      v2Guess = Math.max(v2Scale.min, Math.min(v2Scale.max, Math.round(val)));
+      const pos = priceToScaledPos(v2Guess, v2Scale);
+      const slider = document.getElementById("ppv2Slider");
+      if (slider) {
+        slider.value = pos;
+        const pct = (pos / 1000) * 100;
+        slider.style.background = `linear-gradient(90deg, var(--pp-accent) ${pct}%, var(--pp-surface-2) ${pct}%)`;
+      }
+      document.getElementById("ppv2Amount").textContent = "$" + v2Guess.toLocaleString();
+
+      const bigLabel = formatMillionBillionOnly(v2Guess);
+      const bigEl = document.getElementById("ppv2BigWord");
+      if (bigLabel) {
+        bigEl.textContent = bigLabel;
+        bigEl.style.display = "inline-block";
+      } else {
+        bigEl.style.display = "none";
+      }
+    }
+
+    async function loadV2Photo(wikiTitle) {
+      const imgEl = document.getElementById("ppv2Img");
+      const phEl = document.getElementById("ppv2Placeholder");
+      imgEl.style.display = "none";
+      phEl.style.display = "flex";
+      if (!wikiTitle) return;
+      try {
+        const slug = encodeURIComponent(wikiTitle.replace(/\s+/g, "_"));
+        const res = await fetch(`https://en.wikipedia.org/api/rest_v1/page/summary/${slug}`);
+        if (!res.ok) return;
+        const data = await res.json();
+        const src = data?.thumbnail?.source || "";
+        if (src && !/(svg|flag|logo|icon|map)/i.test(src)) {
+          imgEl.onload = () => {
+            phEl.style.display = "none";
+            imgEl.style.display = "block";
+          };
+          imgEl.src = src;
+        }
+      } catch {}
+    }
+
+    function nextV2Round() {
+      if (v2Deck.length === 0) {
+        v2Deck = [...getCatalogAll()].sort(() => Math.random() - 0.5);
+      }
+      v2Item = v2Deck.pop();
+      if (!v2Item) return;
+
+      v2Scale = getCategoryScale(v2Item);
+      document.getElementById("ppv2ScoreBadge").textContent = `Round ${v2Round} • ${v2Score.toLocaleString()} pts`;
+      document.getElementById("ppv2CatBadge").textContent = v2Item.category || "Item";
+      document.getElementById("ppv2Title").textContent = v2Item.title;
+      document.getElementById("ppv2Sub").textContent =
+        v2Mode === "survival" ? "Score 80%+ (Green) or 50%+ (Yellow) to stay alive" : "Drag the slider to set your price";
+      document.getElementById("ppv2Controls").style.display = "block";
+      document.getElementById("ppv2ResultBox").style.display = "none";
+
+      setV2Guess(posToScaledPrice(500, v2Scale));
+      loadV2Photo(v2Item.wiki || v2Item.title);
+    }
+
+    function launchV2Mode(newMode) {
+      if (v2Timer) clearInterval(v2Timer);
+      v2Mode = newMode;
+      v2Round = 1;
+      v2Score = 0;
+      v2Deck = [];
+
+      const playView = document.getElementById("ppViewPlay");
+      const hub = document.getElementById("pp1HubOverview");
+      const header = document.getElementById("ppv2PlayHeader");
+      const blitzStrip = document.getElementById("ppv2BlitzStrip");
+
+      if (hub) hub.style.display = "none";
+      if (header) header.style.display = "flex";
+      if (blitzStrip) blitzStrip.style.display = newMode === "blitz" ? "flex" : "none";
+
+      const badgeMap = {
+        classic: "Price Guess Slider",
+        blitz: "60s Timed Blitz",
+        survival: "Endless Streak"
+      };
+      document.getElementById("ppv2ModeBadge").textContent = badgeMap[newMode] || "Price Guess";
+
+      v2Arena.classList.add("ppv2-active-in-play");
+      playView.insertBefore(v2Arena, playView.firstChild);
+
+      if (newMode === "blitz") {
+        let timeLeft = 60.0;
+        document.getElementById("ppv2BlitzClock").textContent = "60.0s";
+        v2Timer = setInterval(() => {
+          timeLeft = Math.max(0, timeLeft - 0.1);
+          document.getElementById("ppv2BlitzClock").textContent = timeLeft.toFixed(1) + "s";
+          if (timeLeft <= 0) {
+            clearInterval(v2Timer);
+            document.getElementById("ppv2Controls").style.display = "none";
+            const resBox = document.getElementById("ppv2ResultBox");
+            resBox.style.display = "block";
+            resBox.innerHTML = `
+              <div style="text-align:center; padding:6px 0;">
+                <div style="font-size:0.8rem; font-weight:800; color:#ef4444;">TIME'S UP!</div>
+                <div style="font-size:1.5rem; font-weight:900; margin:4px 0 12px;">Final Score: ${v2Score.toLocaleString()} pts</div>
+                <button class="ppv2-btn" id="ppv2BlitzAgainBtn">Play 60s Blitz Again</button>
+              </div>
+            `;
+            document.getElementById("ppv2BlitzAgainBtn").onclick = () => launchV2Mode("blitz");
+          }
+        }, 100);
+      }
+
+      nextV2Round();
+    }
+
+    const oldV2Slider = document.getElementById("ppv2Slider");
+    if (oldV2Slider) {
+      const freshV2Slider = oldV2Slider.cloneNode(true);
+      oldV2Slider.replaceWith(freshV2Slider);
+      freshV2Slider.addEventListener("input", (e) => {
+        setV2Guess(posToScaledPrice(e.target.value, v2Scale));
+      });
+    }
+
+    const oldV2Lock = document.getElementById("ppv2LockBtn");
+    if (oldV2Lock) {
+      const freshV2Lock = oldV2Lock.cloneNode(true);
+      oldV2Lock.replaceWith(freshV2Lock);
+      freshV2Lock.addEventListener("click", () => {
+        if (!v2Item) return;
+        const actual = Number(v2Item.price);
+        const ratio = Math.min(v2Guess, actual) / Math.max(v2Guess, actual);
+        const accuracy = Math.round(Math.pow(ratio, 0.65) * 100);
+        const accColor = getAccuracyColor(accuracy);
+        const pts = accuracy * 10;
+        const xpGain = Math.max(10, Math.round(accuracy * 0.8));
+
+        v2Score += pts;
+        document.getElementById("ppv2ScoreBadge").textContent = `Round ${v2Round} • ${v2Score.toLocaleString()} pts`;
+
+        try {
+          const mainKey = "pp_social_state_v1";
+          const mainSt = JSON.parse(localStorage.getItem(mainKey) || "{}");
+          mainSt.xp = (Number(mainSt.xp) || 0) + xpGain;
+          mainSt.totalGuesses = (Number(mainSt.totalGuesses) || 0) + 1;
+          if (accuracy >= 80) mainSt.highAccHits = (Number(mainSt.highAccHits) || 0) + 1;
+          localStorage.setItem(mainKey, JSON.stringify(mainSt));
+        } catch {}
+
+        const failedStreak = v2Mode === "survival" && accuracy < 50;
+        document.getElementById("ppv2Controls").style.display = "none";
+
+        const resBox = document.getElementById("ppv2ResultBox");
+        resBox.style.display = "block";
+        resBox.innerHTML = `
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <span style="font-size:0.8rem; color:var(--pp-muted); font-weight:700;">Actual Price</span>
+            <strong style="font-size:1.18rem; color:${accColor};">$${actual.toLocaleString()}</strong>
+          </div>
+          <div class="pp1-acc-bar"><div class="pp1-acc-fill" style="width:${accuracy}%; background:${accColor};"></div></div>
+          <div style="display:flex; justify-content:space-between; align-items:center; font-size:0.8rem; font-weight:800; margin-bottom:12px;">
+            <span style="color:${accColor};">${accuracy}% accurate ($${v2Guess.toLocaleString()})</span>
+            <span style="color:${failedStreak ? "#ef4444" : "var(--pp-accent)"};">${failedStreak ? "Run Ended (<50%)" : `+${pts} pts • +${xpGain} XP`}</span>
+          </div>
+          <button class="ppv2-btn" id="ppv2NextRoundBtn">${failedStreak ? "Try Streak Again" : "Next Item"}</button>
+        `;
+
+        document.getElementById("ppv2NextRoundBtn").onclick = () => {
+          if (failedStreak) {
+            launchV2Mode("survival");
+          } else {
+            v2Round += 1;
+            nextV2Round();
+          }
+        };
+      });
+    }
+
+    const rebindCard = (id, fn) => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      const clone = el.cloneNode(true);
+      el.replaceWith(clone);
+      clone.onclick = fn;
+    };
+
+    rebindCard("pp1OpenPriceGuess", () => launchV2Mode("classic"));
+    rebindCard("pp1OpenBlitz", () => launchV2Mode("blitz"));
+    rebindCard("pp1OpenEndless", () => launchV2Mode("survival"));
+
+    const backBtn = document.getElementById("ppv2BackBtn");
+    if (backBtn) {
+      const freshBack = backBtn.cloneNode(true);
+      backBtn.replaceWith(freshBack);
+      freshBack.onclick = () => {
+        if (v2Timer) clearInterval(v2Timer);
+        v2Arena.classList.remove("ppv2-active-in-play");
+        const hub = document.getElementById("pp1HubOverview");
+        if (hub) hub.style.display = "block";
+      };
+    }
+  }
+})();
+</script>
+ <style id="ppIncrementalAndCleanupStyles">
+  /* Remove any leftover category headers below Featured Game Modes on Play */
+  #pp1HubOverview > .pp-section-head:not(:first-child),
+  #pp1CatGrid {
+    display: none !important;
+  }
+
+  /* Prevent Room Code input placeholder cutoff on Friends tab */
+  #ppViewFriends input[type="text"] {
+    min-width: 0;
+    font-size: 0.85rem;
+  }
+
+  .ppl-xp-subbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.74rem;
+    font-weight: 700;
+    color: var(--pp-muted);
+    margin-top: 6px;
+  }
+</style>
+
+<script>
+(function initIncrementalProgressionAndFixes() {
+  const STATE_KEY = "pp_social_state_v1";
+
+  /* ---------- 1. INCREMENTAL XP CURVE & LEVEL CALCULATOR ---------- */
+  function xpNeededForStep(level) {
+    const L = Math.max(1, Math.floor(level));
+    return 200 + (L - 1) * 125 + Math.pow(L - 1, 2) * 25;
+  }
+
+  function getLevelInfo(totalXp) {
+    let xp = Math.max(0, Math.floor(Number(totalXp) || 0));
+    let level = 1;
+    let spent = 0;
+
+    while (true) {
+      const stepCost = xpNeededForStep(level);
+      if (xp < spent + stepCost) {
+        const currentStepXp = xp - spent;
+        const pct = Math.min(100, Math.max(3, Math.round((currentStepXp / stepCost) * 100)));
+        return {
+          level,
+          totalXp: xp,
+          currentStepXp,
+          stepCost,
+          remainingXp: stepCost - currentStepXp,
+          nextLevelTotalXp: spent + stepCost,
+          pct
+        };
+      }
+      spent += stepCost;
+      level += 1;
+    }
+  }
+
+  window.ppGetLevelInfo = getLevelInfo;
+
+  function readState() {
+    try {
+      return JSON.parse(localStorage.getItem(STATE_KEY) || "{}");
+    } catch {
+      return {};
+    }
+  }
+
+  function writeState(st) {
+    try {
+      localStorage.setItem(STATE_KEY, JSON.stringify(st));
+    } catch {}
+  }
+
+  /* ---------- 2. CLEAN PLAY & FRIENDS TAB TEXT + HEADERS ---------- */
+  function cleanPlayAndFriendsUI() {
+    /* Play tab: Remove leftover "Price Guess Categories / Swipe sideways" header & fix 10 -> 5 */
+    const playView = document.getElementById("ppViewPlay");
+    if (playView) {
+      playView.querySelectorAll(".pp-section-head").forEach((head, idx) => {
+        if (idx > 0 || /price guess categories|swipe sideways|higher or lower/i.test(head.textContent || "")) {
+          head.remove();
+        }
+      });
+
+      playView.querySelectorAll("div, p, span").forEach((el) => {
+        if (el.children.length > 0) return;
+        const txt = el.textContent.trim();
+        if (txt === "Today's 10-item seeded global price challenge") {
+          el.textContent = "Today's 5-item seeded global price challenge";
+        } else if (txt === "Today's 10-round global seeded challenge") {
+          el.textContent = "Today's 5-item global seeded challenge";
+        }
+      });
+    }
+
+    /* Friends tab: Change 10 items -> 5 items & polish room code placeholder */
+    const friendsView = document.getElementById("ppViewFriends");
+    if (friendsView) {
+      friendsView.querySelectorAll("div, p, span").forEach((el) => {
+        if (el.children.length > 0) return;
+        const txt = el.textContent;
+        if (txt && txt.includes("exact same 10 items")) {
+          el.textContent = txt.replace("exact same 10 items", "exact same 5 items");
+        }
+      });
+
+      friendsView.querySelectorAll("input").forEach((inp) => {
+        const ph = inp.getAttribute("placeholder") || "";
+        if (/room code/i.test(ph) && ph !== "ROOM CODE (E.G. 4829)") {
+          inp.setAttribute("placeholder", "ROOM CODE (E.G. 4829)");
+        }
+      });
+    }
+  }
+
+  /* ---------- 3. SYNC HEADER, PROFILE BAR & INCREMENTAL LEVEL-UP MODAL ---------- */
+  let trackedLevel = getLevelInfo(readState().xp || 0).level;
+  let lastTrackedXp = Number(readState().xp) || 0;
+  let isInternalSync = false;
+
+  function showIncrementalLevelUp(info) {
+    const overlay = document.getElementById("ppLevelUpOverlay");
+    if (!overlay) return;
+
+    const lvlNumEl = document.getElementById("pplModalNewLvl");
+    const subEl = document.getElementById("pplModalXpSub");
+    if (lvlNumEl) lvlNumEl.textContent = String(info.level);
+    if (subEl) {
+      subEl.textContent = `${info.totalXp.toLocaleString()} Total XP • Next rank needs ${info.stepCost.toLocaleString()} XP`;
+    }
+    overlay.style.display = "flex";
+  }
+
+  function applyIncrementalLevelUI(allowCelebration) {
+    if (isInternalSync) return;
+    isInternalSync = true;
+
+    try {
+      const st = readState();
+      const rawXp = Math.max(0, Math.floor(Number(st.xp) || 0));
+      const info = getLevelInfo(rawXp);
+
+      if (st.level !== info.level) {
+        st.level = info.level;
+        writeState(st);
+      }
+
+      /* Update Top Bar LVL Badge */
+      document.querySelectorAll("header *, .pp-topbar *").forEach((el) => {
+        if (el.children.length === 0 && /^LVL\s+\d+$/i.test(el.textContent.trim())) {
+          const target = `LVL ${info.level}`;
+          if (el.textContent !== target) el.textContent = target;
+        }
+      });
+
+      /* Update Profile Level Line, Progress Bar & Step Counter */
+      const profileView = document.getElementById("ppViewProfile");
+      if (profileView) {
+        const lvlLine = Array.from(profileView.querySelectorAll("*")).find(
+          (el) => el.children.length === 0 && /^Level\s+\d+\s+•/i.test(el.textContent.trim())
+        );
+        if (lvlLine) {
+          const targetText = `Level ${info.level} • ${info.totalXp.toLocaleString()} XP`;
+          if (lvlLine.textContent !== targetText) lvlLine.textContent = targetText;
+        }
+
+        /* Update the main XP bar fill & add current-level progress readout */
+        const firstCard = profileView.querySelector(".pp-card");
+        if (firstCard) {
+          const barFill = Array.from(firstCard.querySelectorAll("div")).find(
+            (d) => d.style && d.style.width && d.parentElement && d.parentElement.offsetHeight <= 16
+          );
+          if (barFill) {
+            barFill.style.width = `${info.pct}%`;
+            let subBar = document.getElementById("pplStepProgressLabel");
+            if (!subBar) {
+              subBar = document.createElement("div");
+              subBar.id = "pplStepProgressLabel";
+              subBar.className = "ppl-xp-subbar";
+              barFill.parentElement.insertAdjacentElement("afterend", subBar);
+            }
+            const streakDays = Math.max(1, Number(st.dayStreak) || 1);
+            const bonusPct = Math.min(50, (streakDays - 1) * 10);
+            subBar.innerHTML = `
+              <span>${info.currentStepXp.toLocaleString()} / ${info.stepCost.toLocaleString()} XP to LVL ${info.level + 1}</span>
+              <span style="color:var(--pp-accent);">${bonusPct > 0 ? `+${bonusPct}% Streak XP` : `${info.remainingXp.toLocaleString()} XP left`}</span>
+            `;
+          }
+        }
+      }
+
+      /* Prevent false popups from old flat-250 script; only pop on real incremental level-ups */
+      const overlay = document.getElementById("ppLevelUpOverlay");
+      if (allowCelebration && info.level > trackedLevel) {
+        showIncrementalLevelUp(info);
+      } else if (overlay && info.level <= trackedLevel && rawXp !== lastTrackedXp) {
+        overlay.style.display = "none";
+      }
+
+      trackedLevel = info.level;
+      lastTrackedXp = rawXp;
+    } finally {
+      isInternalSync = false;
+    }
+  }
+
+  /* ---------- 4. STREAK MULTIPLIER & BULLSEYE BONUS ON XP GAINS ---------- */
+  const prevSetItem = localStorage.setItem.bind(localStorage);
+  localStorage.setItem = function (key, value) {
+    if (key === STATE_KEY && !isInternalSync) {
+      try {
+        const incoming = JSON.parse(value || "{}");
+        const newXp = Number(incoming.xp) || 0;
+        const delta = newXp - lastTrackedXp;
+
+        /* Apply Streak Multiplier (+10%/day up to +50%) + Bullseye Bonus on positive round XP gains */
+        if (delta > 0 && delta <= 150) {
+          const streakDays = Math.max(1, Number(incoming.dayStreak) || 1);
+          const mult = 1 + Math.min(0.5, (streakDays - 1) * 0.1);
+          const hitBullseye = (Number(incoming.highAccHits) || 0) > (Number(readState().highAccHits) || 0);
+          const boostedDelta = Math.round(delta * mult) + (hitBullseye ? 25 : 0);
+          incoming.xp = lastTrackedXp + boostedDelta;
+          value = JSON.stringify(incoming);
+        }
+      } catch {}
+    }
+
+    prevSetItem(key, value);
+
+    if (key === STATE_KEY && !isInternalSync) {
+      setTimeout(() => applyIncrementalLevelUI(true), 65);
+    }
+  };
+
+  /* Run cleanup & UI sync now and on tab switches */
+  cleanPlayAndFriendsUI();
+  applyIncrementalLevelUI(false);
+
+  document.querySelectorAll("[data-tab]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      setTimeout(() => {
+        cleanPlayAndFriendsUI();
+        applyIncrementalLevelUI(false);
+      }, 30);
+    });
+  });
+
+  const observer = new MutationObserver(() => {
+    cleanPlayAndFriendsUI();
+  });
+  observer.observe(document.body, { childList: true, subtree: true });
+})();
+</script> 
+  <style id="ppMultiplayerLinkStyles">
+  .ppm-box {
+    margin-top: 12px;
+    padding: 14px;
+    border-radius: 16px;
+    background: var(--pp-surface-2, rgba(255,255,255,0.05));
+    border: 1px solid rgba(255,255,255,0.1);
+  }
+  .ppm-link-pill {
+    width: 100%;
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: rgba(0,0,0,0.3);
+    border: 1px solid rgba(255,255,255,0.12);
+    color: var(--pp-text, #fff);
+    font-size: 0.78rem;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    margin: 8px 0 10px;
+  }
+  .ppm-btn-row {
+    display: flex;
+    gap: 8px;
+  }
+  .ppm-action-btn {
+    flex: 1;
+    padding: 11px 12px;
+    border-radius: 12px;
+    border: none;
+    font-weight: 800;
+    font-size: 0.84rem;
+    cursor: pointer;
+    background: var(--pp-accent, #10b981);
+    color: #062117;
+  }
+  .ppm-action-btn.secondary {
+    background: rgba(255,255,255,0.1);
+    color: var(--pp-text, #fff);
+  }
+</style>
+
+<script>
+(function upgradeMultiplayerLinks() {
+  const ROOM_ROUNDS = 5;
+
+  function makeRoomUrl(code, hostName, hostScore) {
+    const base = `${window.location.origin}${window.location.pathname}`;
+    const params = new URLSearchParams();
+    params.set("room", String(code).toUpperCase());
+    if (hostName) params.set("host", hostName);
+    if (typeof hostScore === "number" && hostScore > 0) params.set("target", String(hostScore));
+    return `${base}?${params.toString()}`;
+  }
+
+  async function shareOrCopyLink(url, text, btnEl) {
+    /* 1. Try native iOS Share Sheet first on mobile */
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: "PricePoint 5-Round Race", text, url });
+        return;
+      } catch (e) {
+        if (e && e.name === "AbortError") return;
+      }
+    }
+    /* 2. Bulletproof clipboard copy + textarea fallback for iOS Safari */
+    let copied = false;
+    try {
+      await navigator.clipboard.writeText(url);
+      copied = true;
+    } catch {}
+    if (!copied) {
+      const ta = document.createElement("textarea");
+      ta.value = url;
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.focus();
+      ta.select();
+      try { copied = document.execCommand("copy"); } catch {}
+      ta.remove();
+    }
+    if (btnEl) {
+      const orig = btnEl.textContent;
+      btnEl.textContent = copied ? "Link Copied!" : "Select & Copy Above";
+      setTimeout(() => { btnEl.textContent = orig; }, 2000);
+    }
+  }
+
+  function getPlayerName() {
+    try {
+      const st = JSON.parse(localStorage.getItem("pp_social_state_v1") || "{}");
+      return st.username || st.name || "Friend";
+    } catch {
+      return "Friend";
+    }
+  }
+
+  function buildSeeded5Deck(roomCode) {
+    const raw = Array.isArray(window.PRICEPOINT_CATALOG) ? window.PRICEPOINT_CATALOG : [];
+    const catalog = raw.filter((it) => it && Number(it.price) >= 1 && Number(it.price) <= 10000000000);
+    if (!catalog.length) return [];
+    let seed = 0;
+    const str = String(roomCode).toUpperCase();
+    for (let i = 0; i < str.length; i++) seed = (seed * 31 + str.charCodeAt(i)) % 2147483647;
+    if (seed <= 0) seed = 7777;
+    const rng = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    return [...catalog].sort(() => rng() - 0.5).slice(0, ROOM_ROUNDS);
+  }
+
+  function getCatScale(item) {
+    const cat = ((item && item.category) || "").toLowerCase();
+    const actual = Math.max(1, Number(item && item.price) || 100);
+    let min = 1, max = 10000;
+    if (/food|drink|snack|grocer|dining|restaurant|coffee|beverage/.test(cat)) { min = 1; max = 1000; }
+    else if (/book|toy|game|apparel|cloth|fashion|shoe|sneaker|beauty|home|kitchen|sport/.test(cat)) { min = 1; max = 5000; }
+    else if (/tech|electronic|gadget|phone|computer|audio|camera/.test(cat)) { min = 10; max = 25000; }
+    else if (/car|auto|vehicle|motorcycle|boat|watch|jewelry|luxury|art|collectible/.test(cat)) { min = 500; max = 1000000; }
+    else if (/real estate|house|mansion|property|yacht|jet|aircraft|island/.test(cat)) { min = 50000; max = 250000000; }
+    else if (/world|space|stat|company|brand|billion|mega|landmark/.test(cat)) { min = 1000000; max = 10000000000; }
+    else if (actual <= 1000) { min = 1; max = 1000; }
+    else if (actual <= 25000) { min = 10; max = 25000; }
+    else if (actual <= 1000000) { min = 500; max = 1000000; }
+    else if (actual <= 250000000) { min = 50000; max = 250000000; }
+    else { min = 1000000; max = 10000000000; }
+    while (actual < min && min > 1) min = Math.max(1, Math.floor(min / 10));
+    while (actual > max) max *= 10;
+    return { min, max };
+  }
+
+  function smartRound(raw) {
+    if (raw < 25) return Math.max(1, Math.round(raw));
+    if (raw < 100) return Math.round(raw / 5) * 5;
+    if (raw < 1000) return Math.round(raw / 10) * 10;
+    if (raw < 10000) return Math.round(raw / 100) * 100;
+    if (raw < 100000) return Math.round(raw / 1000) * 1000;
+    if (raw < 1000000) return Math.round(raw / 10000) * 10000;
+    if (raw < 10000000) return Math.round(raw / 100000) * 100000;
+    if (raw < 100000000) return Math.round(raw / 1000000) * 1000000;
+    if (raw < 1000000000) return Math.round(raw / 10000000) * 10000000;
+    return Math.round(raw / 50000000) * 50000000;
+  }
+
+  function posToPrice(pos, scale) {
+    const t = Math.max(0, Math.min(1000, Number(pos))) / 1000;
+    const raw = scale.max <= 2000
+      ? scale.min + (scale.max - scale.min) * t
+      : scale.min * Math.pow(scale.max / scale.min, t);
+    return Math.max(scale.min, Math.min(scale.max, smartRound(raw)));
+  }
+
+  function accColor(acc) {
+    return acc >= 80 ? "#10b981" : acc >= 50 ? "#eab308" : "#ef4444";
+  }
+
+  function launch5RoundRoomRace(roomCode, hostName, targetScore) {
+    const friendsView = document.getElementById("ppViewFriends");
+    if (!friendsView) return;
+    document.querySelector('[data-tab="ppViewFriends"]')?.click();
+
+    const deck = buildSeeded5Deck(roomCode);
+    if (!deck.length) {
+      setTimeout(() => launch5RoundRoomRace(roomCode, hostName, targetScore), 250);
+      return;
+    }
+
+    let mount = document.getElementById("ppmRaceMount");
+    if (!mount) {
+      mount = document.createElement("div");
+      mount.id = "ppmRaceMount";
+      mount.className = "ppm-box";
+      const firstCard = friendsView.querySelector(".pp-card");
+      if (firstCard) firstCard.appendChild(mount);
+      else friendsView.prepend(mount);
+    }
+
+    let idx = 0;
+    let score = 0;
+    let scale = { min: 1, max: 1000 };
+    let guess = 500;
+    const roomUrl = makeRoomUrl(roomCode, getPlayerName(), 0);
+
+    function renderStep() {
+      if (idx >= ROOM_ROUNDS) {
+        const finalUrl = makeRoomUrl(roomCode, getPlayerName(), score);
+        const beatMsg = targetScore > 0
+          ? (score > targetScore
+              ? `You beat ${hostName || "your friend"}'s ${targetScore.toLocaleString()} pts!`
+              : `${hostName || "Your friend"} scored ${targetScore.toLocaleString()} pts — send a rematch!`)
+          : "Send this link so your friend races the exact same 5 items and sees your score!";
+
+        mount.innerHTML = `
+          <div style="font-size:0.75rem; font-weight:800; color:#10b981; text-transform:uppercase;">Room ${roomCode} • Race Complete</div>
+          <div style="font-size:1.7rem; font-weight:900; margin:4px 0;">${score.toLocaleString()} <span style="font-size:0.9rem; color:var(--pp-muted);">/ 5,000 pts</span></div>
+          <div style="font-size:0.82rem; color:var(--pp-muted); margin-bottom:8px;">${beatMsg}</div>
+          <div class="ppm-link-pill">${finalUrl}</div>
+          <div class="ppm-btn-row">
+            <button class="ppm-action-btn" id="ppmShareFinalBtn">Send Link & Score</button>
+            <button class="ppm-action-btn secondary" id="ppmCloseRaceBtn">Done</button>
+          </div>
+        `;
+        document.getElementById("ppmShareFinalBtn").onclick = (e) => {
+          shareOrCopyLink(finalUrl, `I scored ${score.toLocaleString()}/5,000 in PricePoint Room ${roomCode}! Beat my score:`, e.currentTarget);
+        };
+        document.getElementById("ppmCloseRaceBtn").onclick = () => mount.remove();
+        return;
+      }
+
+      const item = deck[idx];
+      scale = getCatScale(item);
+      guess = posToPrice(500, scale);
+
+      mount.innerHTML = `
+        <div style="display:flex; justify-content:space-between; align-items:center; font-size:0.76rem; font-weight:800; margin-bottom:6px;">
+          <span style="color:var(--pp-accent);">ROOM ${roomCode}${targetScore > 0 ? ` • BEAT ${targetScore.toLocaleString()}` : ""}</span>
+          <span>${idx + 1} / ${ROOM_ROUNDS} • ${score.toLocaleString()} pts</span>
+        </div>
+        <div style="font-size:0.74rem; color:var(--pp-muted); font-weight:700;">${item.category || "Item"}</div>
+        <div style="font-size:1.08rem; font-weight:900; margin:2px 0 10px;">${item.title}</div>
+        <div id="ppmGuessAmt" style="font-size:1.65rem; font-weight:900; text-align:center; margin-bottom:8px;">$${guess.toLocaleString()}</div>
+        <input id="ppmSlider" type="range" min="0" max="1000" value="500" style="width:100%; margin-bottom:12px;" />
+        <div id="ppmResArea">
+          <button class="ppm-action-btn" id="ppmLockBtn" style="width:100%;">Lock In Guess</button>
+        </div>
+      `;
+
+      const slider = document.getElementById("ppmSlider");
+      const amtEl = document.getElementById("ppmGuessAmt");
+      slider.oninput = (e) => {
+        guess = posToPrice(e.target.value, scale);
+        amtEl.textContent = "$" + guess.toLocaleString();
+      };
+
+      document.getElementById("ppmLockBtn").onclick = () => {
+        const actual = Number(item.price);
+        const ratio = Math.min(guess, actual) / Math.max(guess, actual);
+        const acc = Math.round(Math.pow(ratio, 0.65) * 100);
+        const col = accColor(acc);
+        const pts = acc * 10;
+        score += pts;
+        idx += 1;
+
+        document.getElementById("ppmResArea").innerHTML = `
+          <div style="display:flex; justify-content:space-between; font-size:0.86rem; font-weight:800; margin-bottom:8px;">
+            <span style="color:${col};">${acc}% accurate</span>
+            <span style="color:${col};">Actual: $${actual.toLocaleString()} (+${pts} pts)</span>
+          </div>
+          <button class="ppm-action-btn" id="ppmNextBtn" style="width:100%;">${idx >= ROOM_ROUNDS ? "See Final Score & Share Link" : `Next Item (${idx + 1}/${ROOM_ROUNDS})`}</button>
+        `;
+        document.getElementById("ppmNextBtn").onclick = renderStep;
+      };
+    }
+
+    renderStep();
+  }
+
+  /* Wire "+ Create Private Room" & "Join Room" on Friends tab */
+  const friendsView = document.getElementById("ppViewFriends");
+  if (friendsView) {
+    friendsView.querySelectorAll("button").forEach((btn) => {
+      const txt = (btn.textContent || "").trim();
+      if (/create private room/i.test(txt)) {
+        const fresh = btn.cloneNode(true);
+        btn.replaceWith(fresh);
+        fresh.onclick = () => {
+          const code = String(Math.floor(1000 + Math.random() * 9000));
+          const url = makeRoomUrl(code, getPlayerName(), 0);
+          let mount = document.getElementById("ppmRaceMount");
+          if (!mount) {
+            mount = document.createElement("div");
+            mount.id = "ppmRaceMount";
+            mount.className = "ppm-box";
+            fresh.closest(".pp-card")?.appendChild(mount);
+          }
+          mount.innerHTML = `
+            <div style="font-size:0.78rem; font-weight:800; color:var(--pp-accent);">ROOM ${code} READY (5 ITEMS)</div>
+            <div class="ppm-link-pill">${url}</div>
+            <div class="ppm-btn-row">
+              <button class="ppm-action-btn" id="ppmCopyRoomBtn">Share / Copy Link</button>
+              <button class="ppm-action-btn secondary" id="ppmStartHostRaceBtn">Play My 5 First</button>
+            </div>
+          `;
+          document.getElementById("ppmCopyRoomBtn").onclick = (e) => {
+            shareOrCopyLink(url, `Join my PricePoint 5-item room (${code}):`, e.currentTarget);
+          };
+          document.getElementById("ppmStartHostRaceBtn").onclick = () => {
+            launch5RoundRoomRace(code, getPlayerName(), 0);
+          };
+        };
+      } else if (/^join room$/i.test(txt)) {
+        const freshJoin = btn.cloneNode(true);
+        btn.replaceWith(freshJoin);
+        freshJoin.onclick = () => {
+          const inp = friendsView.querySelector("input");
+          const rawCode = (inp && inp.value || "").trim().replace(/[^a-zA-Z0-9]/g, "").toUpperCase();
+          if (!rawCode) {
+            inp?.focus();
+            return;
+          }
+          launch5RoundRoomRace(rawCode, "", 0);
+        };
+      }
+    });
+  }
+
+  /* Auto-open room if opened from a friend's ?room=XXXX link */
+  const params = new URLSearchParams(window.location.search);
+  const incomingRoom = (params.get("room") || "").trim().toUpperCase();
+  if (incomingRoom) {
+    const host = params.get("host") || "Your Friend";
+    const target = Number(params.get("target")) || 0;
+    setTimeout(() => launch5RoundRoomRace(incomingRoom, host, target), 180);
+  }
+})();
+</script>
 </body>
 </html>
