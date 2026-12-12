@@ -4178,5 +4178,313 @@
   saveState();
 })();
 </script>
+  <script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import {
+  getDatabase, ref, get, set, update, remove,
+  query, orderByChild, startAt, endAt, limitToLast, onValue, serverTimestamp
+} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+
+const RTDB_URL = "https://pricepoint-game-default-rtdb.firebaseio.com/";
+
+(function initRealtimeDbPhase2() {
+  const todayUtcKey = () => new Date().toISOString().slice(0, 10);
+
+  const ICONS = {
+    share: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.6" y1="13.5" x2="15.4" y2="17.5"/><line x1="15.4" y1="6.5" x2="8.6" y2="10.5"/></svg>',
+    plus: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>',
+    up: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"/></svg>',
+    down: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>',
+    check: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>'
+  };
+
+  function esc(str) {
+    return String(str ?? "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  function showToast(msg) {
+    const toast = document.getElementById("toastBanner");
+    if (!toast) return;
+    toast.textContent = msg;
+    toast.classList.add("show");
+    setTimeout(() => toast.classList.remove("show"), 2600);
+  }
+
+  function getOrCreatePlayerId() {
+    const key = "pp_rtdb_uid_v1";
+    let uid = localStorage.getItem(key);
+    if (!uid) {
+      uid = "u_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 8);
+      localStorage.setItem(key, uid);
+    }
+    return uid;
+  }
+
+  function getLocalState() {
+    try {
+      return JSON.parse(localStorage.getItem("pp_social_state_v1") || "{}");
+    } catch {
+      return {};
+    }
+  }
+
+  const friendsView = document.getElementById("ppViewFriends");
+  const lbView = document.getElementById("ppViewLeaderboard");
+  if (!friendsView || !lbView) return;
+
+  friendsView.innerHTML = `
+    <div class="pp-card">
+      <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:8px;">
+        <h3 style="margin:0; font-size:1.05rem;">Live Multiplayer Room</h3>
+        <span class="pp-stat-pill" id="rtdbConnStatus">Connecting...</span>
+      </div>
+      <p style="margin:0 0 12px; font-size:0.82rem; color:var(--pp-muted);">Create a private 2-player room and share the single-line link so a friend can race the exact same 10 items in real time.</p>
+      <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px;">
+        <button class="pp-btn-sm pp-btn-primary" id="rtdbCreateRoomBtn">${ICONS.plus} Create Private Room</button>
+        <input id="rtdbJoinRoomInput" type="text" placeholder="Room code (e.g. PP-4821)" style="flex:1; min-width:140px; padding:8px 12px; border-radius:12px; border:1px solid var(--pp-border); background:var(--pp-surface-2); color:var(--pp-text); font-size:0.84rem; text-transform:uppercase;" />
+        <button class="pp-btn-sm" id="rtdbJoinRoomBtn">Join Room</button>
+      </div>
+      <div id="rtdbLiveRoomArena"></div>
+    </div>
+
+    <div class="pp-card">
+      <h3 style="margin:0 0 6px; font-size:1.05rem;">Find & Add Friends</h3>
+      <p style="margin:0 0 12px; font-size:0.82rem; color:var(--pp-muted);">Search players by username to track their streaks, Daily Challenge scores, and levels.</p>
+      <div style="display:flex; gap:8px; margin-bottom:10px;">
+        <input id="rtdbUserSearchInput" type="text" placeholder="Search username..." style="flex:1; padding:9px 12px; border-radius:12px; border:1px solid var(--pp-border); background:var(--pp-surface-2); color:var(--pp-text); font-size:0.84rem;" />
+        <button class="pp-btn-sm pp-btn-primary" id="rtdbUserSearchBtn">Search</button>
+      </div>
+      <div id="rtdbSearchResults"></div>
+    </div>
+
+    <div class="pp-card">
+      <h3 style="margin:0 0 10px; font-size:1.05rem;">Your Friends</h3>
+      <div id="rtdbFriendsList"><div style="font-size:0.84rem; color:var(--pp-muted);">Loading friends...</div></div>
+    </div>
+  `;
+
+  lbView.innerHTML = `
+    <div class="pp-card">
+      <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; margin-bottom:12px;">
+        <h3 style="margin:0; font-size:1.05rem;">Live Leaderboards</h3>
+        <div style="display:flex; gap:6px;">
+          <button class="pp-btn-sm pp-btn-primary" data-lb-tab="global">Global XP</button>
+          <button class="pp-btn-sm" data-lb-tab="daily">Today's Daily</button>
+          <button class="pp-btn-sm" data-lb-tab="friends">Friends</button>
+        </div>
+      </div>
+      <div id="rtdbLeaderboardRows"><div style="font-size:0.84rem; color:var(--pp-muted);">Loading rankings...</div></div>
+    </div>
+  `;
+
+  /* ---------- INITIALIZE REALTIME DATABASE ---------- */
+  const app = initializeApp({ databaseURL: RTDB_URL });
+  const db = getDatabase(app);
+  const myUid = getOrCreatePlayerId();
+
+  let activeLbTab = "global";
+  let cachedFriendUids = new Set();
+  let cachedFriendProfiles = [];
+  let unsubRoom = null;
+
+  onValue(ref(db, ".info/connected"), (snap) => {
+    const badge = document.getElementById("rtdbConnStatus");
+    if (badge) badge.textContent = snap.val() === true ? "Online" : "Offline";
+  });
+
+  /* ---------- SYNC LOCAL PROGRESS & USERNAME TO REALTIME DB ---------- */
+  async function syncUserProfileToCloud() {
+    const st = getLocalState();
+    const username = (st.username || "Player_" + myUid.slice(-4)).trim();
+    const payload = {
+      uid: myUid,
+      username,
+      usernameLower: username.toLowerCase(),
+      xp: Number(st.xp) || 0,
+      level: Math.floor((Number(st.xp) || 0) / 250) + 1,
+      streakDays: Number(st.streakDays) || 1,
+      bestHlStreak: Number(st.bestHlStreak) || 0,
+      dailyDate: st.dailyCompletedDate || "",
+      dailyScore: st.dailyCompletedDate === todayUtcKey() ? (Number(st.dailyScore) || 0) : 0,
+      updatedAt: serverTimestamp()
+    };
+    try {
+      await update(ref(db, `users/${myUid}`), payload);
+    } catch (e) {
+      console.error("RTDB profile sync error:", e);
+    }
+  }
+
+  const origSetItem = localStorage.setItem.bind(localStorage);
+  localStorage.setItem = function (key, val) {
+    origSetItem(key, val);
+    if (key === "pp_social_state_v1") {
+      syncUserProfileToCloud();
+    }
+  };
+
+  /* ---------- FRIENDS: SEARCH, ADD & LIVE LIST ---------- */
+  async function searchUsersByName() {
+    const input = document.getElementById("rtdbUserSearchInput");
+    const box = document.getElementById("rtdbSearchResults");
+    const term = (input?.value || "").trim().toLowerCase();
+    if (!term) return;
+
+    box.innerHTML = `<div style="font-size:0.8rem; color:var(--pp-muted);">Searching...</div>`;
+    try {
+      const q = query(
+        ref(db, "users"),
+        orderByChild("usernameLower"),
+        startAt(term),
+        endAt(term + "\uf8ff"),
+        limitToLast(15)
+      );
+      const snap = await get(q);
+      const matches = [];
+      snap.forEach((child) => {
+        const u = child.val();
+        if (u && u.uid && u.uid !== myUid) matches.push(u);
+      });
+
+      if (matches.length === 0) {
+        box.innerHTML = `<div style="font-size:0.82rem; color:var(--pp-muted); padding:6px 0;">No players found matching "${esc(term)}".</div>`;
+        return;
+      }
+
+      box.innerHTML = matches.map((u) => {
+        const alreadyFriend = cachedFriendUids.has(u.uid);
+        return `
+          <div class="pp-feed-row">
+            <div class="pp-feed-left">
+              <div class="pp-avatar">${esc((u.username || "P")[0].toUpperCase())}</div>
+              <div>
+                <div class="pp-feed-title">${esc(u.username)}</div>
+                <div class="pp-feed-sub">LVL ${u.level || 1} • ${u.streakDays || 1}d streak • ${(u.xp || 0).toLocaleString()} XP</div>
+              </div>
+            </div>
+            <button class="pp-btn-sm ${alreadyFriend ? "" : "pp-btn-primary"}" data-add-uid="${esc(u.uid)}" ${alreadyFriend ? "disabled" : ""}>
+              ${alreadyFriend ? `${ICONS.check} Added` : `${ICONS.plus} Add`}
+            </button>
+          </div>
+        `;
+      }).join("");
+
+      box.querySelectorAll("[data-add-uid]").forEach((btn) => {
+        btn.onclick = async () => {
+          const targetUid = btn.dataset.addUid;
+          await set(ref(db, `friends/${myUid}/${targetUid}`), {
+            uid: targetUid,
+            addedAt: serverTimestamp()
+          });
+          showToast("Friend added!");
+          btn.disabled = true;
+          btn.classList.remove("pp-btn-primary");
+          btn.innerHTML = `${ICONS.check} Added`;
+        };
+      });
+    } catch (e) {
+      box.innerHTML = `<div style="font-size:0.82rem; color:var(--pp-red);">Search failed. Check Realtime Database rules.</div>`;
+    }
+  }
+
+  document.getElementById("rtdbUserSearchBtn").addEventListener("click", searchUsersByName);
+  document.getElementById("rtdbUserSearchInput").addEventListener("keydown", (e) => {
+    if (e.key === "Enter") searchUsersByName();
+  });
+
+  function watchFriendsList() {
+    onValue(ref(db, `friends/${myUid}`), async (snap) => {
+      cachedFriendUids = new Set();
+      snap.forEach((child) => cachedFriendUids.add(child.key));
+
+      const profiles = [];
+      for (const fUid of cachedFriendUids) {
+        try {
+          const uSnap = await get(ref(db, `users/${fUid}`));
+          if (uSnap.exists()) profiles.push(uSnap.val());
+        } catch {}
+      }
+      cachedFriendProfiles = profiles;
+      renderFriendsList();
+      if (activeLbTab === "friends") loadLeaderboard("friends");
+    });
+  }
+
+  function renderFriendsList() {
+    const listEl = document.getElementById("rtdbFriendsList");
+    if (cachedFriendProfiles.length === 0) {
+      listEl.innerHTML = `<div style="font-size:0.84rem; color:var(--pp-muted);">No friends added yet. Search by username above or share a Multiplayer Room link.</div>`;
+      return;
+    }
+    listEl.innerHTML = cachedFriendProfiles.map((f) => {
+      const playedDaily = f.dailyDate === todayUtcKey();
+      const dailyTxt = playedDaily ? `Today's Daily: ${(f.dailyScore || 0).toLocaleString()} pts` : "Daily not played yet";
+      return `
+        <div class="pp-feed-row">
+          <div class="pp-feed-left">
+            <div class="pp-avatar">${esc((f.username || "F")[0].toUpperCase())}</div>
+            <div>
+              <div class="pp-feed-title">${esc(f.username)} • LVL ${f.level || 1}</div>
+              <div class="pp-feed-sub">${f.streakDays || 1}d streak • Best Run: ${f.bestHlStreak || 0} • ${dailyTxt}</div>
+            </div>
+          </div>
+          <button class="pp-btn-sm" data-remove-uid="${esc(f.uid)}">Remove</button>
+        </div>
+      `;
+    }).join("");
+
+    listEl.querySelectorAll("[data-remove-uid]").forEach((btn) => {
+      btn.onclick = async () => {
+        await remove(ref(db, `friends/${myUid}/${btn.dataset.removeUid}`));
+        showToast("Friend removed");
+      };
+    });
+  }
+
+  /* ---------- LIVE LEADERBOARDS (Global XP, Today's Daily, Friends) ---------- */
+  async function loadLeaderboard(tab) {
+    activeLbTab = tab;
+    document.querySelectorAll("[data-lb-tab]").forEach((b) => {
+      b.classList.toggle("pp-btn-primary", b.dataset.lbTab === tab);
+    });
+
+    const rowsEl = document.getElementById("rtdbLeaderboardRows");
+    rowsEl.innerHTML = `<div style="font-size:0.84rem; color:var(--pp-muted);">Loading rankings...</div>`;
+
+    try {
+      let rows = [];
+      if (tab === "global") {
+        const q = query(ref(db, "users"), orderByChild("xp"), limitToLast(25));
+        const snap = await get(q);
+        snap.forEach((child) => rows.push(child.val()));
+        rows.reverse();
+        rows = rows.map((u) => ({
+          name: u.uid === myUid ? `${u.username} (You)` : (u.username || "Player"),
+          sub: `LVL ${u.level || 1} • ${u.streakDays || 1}d streak • Best: ${u.bestHlStreak || 0}`,
+          metric: `${(u.xp || 0).toLocaleString()} XP`
+        }));
+      } else if (tab === "daily") {
+        const q = query(ref(db, "users"), orderByChild("dailyScore"), limitToLast(50));
+        const snap = await get(q);
+        const today = todayUtcKey();
+        snap.forEach((child) => {
+          const u = child.val();
+          if (u && u.dailyDate === today && (u.dailyScore || 0) > 0) rows.push(u);
+        });
+        rows.reverse();
+        rows = rows.slice(0, 25).map((u) => ({
+          name: u.uid === myUid ? `${u.username} (You)` : (u.username || "Player"),
+          sub: `LVL ${u.level || 1} • Daily Challenge (${today})`,
+          metric: `${(u.dailyScore || 0).toLocaleString()} pts`
+        }));
+      } else if (tab === "friends") {
+        const meSnap = await get(ref(db, `users/${myUid}`));
+        const pool = [...cachedFriendProfiles];
+        if (meSnap.exists()) pool.push(meSnap.val());
+        pool.sort((a, b) => (b.xp || 0) - (a.xp
 </body>
 </html>
