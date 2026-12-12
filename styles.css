@@ -1,16 +1,18 @@
 /* =========================================================
-   PricePoint — Main UI Stylesheet (styles.css)
+   PricePoint — Main UI Stylesheet (styles.css?v=3)
    ========================================================= */
 
 :root {
-  --pp-bg: #0b121b;
-  --pp-surface: #131c27;
-  --pp-surface-2: #1b2636;
+  --pp-bg: #0b0f19;
+  --pp-surface: #131a2a;
+  --pp-surface-2: #192236;
   --pp-border: rgba(255, 255, 255, 0.09);
   --pp-text: #f8fafc;
   --pp-muted: #94a3b8;
-  --pp-accent: #10b981;
+  --pp-accent: var(--accent, #10b981);
   --pp-accent-dark: #052016;
+  --pp-ring-border: var(--accent, #10b981);
+  --pp-ring-glow: 0 0 14px rgba(16, 185, 129, 0.35);
 }
 
 * {
@@ -25,12 +27,17 @@
   border-radius: 18px;
   padding: 16px;
   margin-bottom: 14px;
-  overflow: hidden;
 }
 
 /* ---------- Profile Header & Circle Avatar Fix ---------- */
-#ppViewProfile .pp-card:first-child {
+.pp-fixed-profile-card {
   overflow: visible !important;
+  padding: 16px !important;
+}
+
+.pp-fixed-profile-card * {
+  margin-left: 0;
+  transform: none;
 }
 
 .pp-profile-hero-row {
@@ -41,9 +48,6 @@
   width: 100% !important;
   margin: 0 0 14px 0 !important;
   padding: 0 !important;
-  transform: none !important;
-  position: relative !important;
-  left: 0 !important;
 }
 
 .pp-profile-avatar-circle {
@@ -53,56 +57,39 @@
   max-width: 58px !important;
   aspect-ratio: 1 / 1 !important;
   border-radius: 50% !important;
-  background: rgba(16, 185, 129, 0.16) !important;
-  border: 2px solid var(--pp-accent) !important;
+  background: rgba(255, 255, 255, 0.06) !important;
+  border: 2.5px solid var(--pp-ring-border) !important;
+  box-shadow: var(--pp-ring-glow) !important;
   color: var(--pp-accent) !important;
   display: flex !important;
   align-items: center !important;
   justify-content: center !important;
-  font-size: 1.4rem !important;
+  font-size: 1.45rem !important;
   font-weight: 900 !important;
   flex: 0 0 58px !important;
   margin: 0 !important;
   padding: 0 !important;
-  visibility: visible !important;
-  opacity: 1 !important;
 }
 
 .pp-profile-hero-info {
   flex: 1 1 auto !important;
   min-width: 0 !important;
-  margin: 0 !important;
-  padding: 0 !important;
-  transform: none !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: flex-start !important;
+  gap: 4px !important;
 }
 
-/* ---------- Shared Buttons ---------- */
-.pp-primary-btn {
-  width: 100%;
-  padding: 13px 14px;
-  border-radius: 13px;
-  border: none;
-  background: var(--pp-accent);
-  color: var(--pp-accent-dark);
-  font-size: 0.9rem;
-  font-weight: 900;
-  cursor: pointer;
+/* ---------- Cosmetics (Themes, Titles, Avatar Rings) ---------- */
+#ppViewProfile button {
+  transition: transform 0.12s ease, background 0.18s ease, border-color 0.18s ease;
 }
 
-.pp-secondary-btn {
-  width: 100%;
-  padding: 12px 14px;
-  border-radius: 13px;
-  border: 1px solid var(--pp-border);
-  background: var(--pp-surface-2);
-  color: var(--pp-text);
-  font-size: 0.85rem;
-  font-weight: 800;
-  cursor: pointer;
+#ppViewProfile button:active {
+  transform: scale(0.97);
 }
-/* =========================================================
-   Instagram-Style Share Bottom Sheet + Native iOS Trigger
-   ========================================================= */
+
+/* ---------- Instagram-Style Share Bottom Sheet ---------- */
 .ppsh-backdrop {
   position: fixed;
   inset: 0;
@@ -171,10 +158,9 @@
   cursor: pointer;
 }
 
-/* Preview Card (Matches iOS Share Card Top Preview) */
 .ppsh-preview-card {
-  background: linear-gradient(145deg, rgba(16, 185, 129, 0.14), rgba(11, 18, 27, 0.95));
-  border: 1px solid rgba(16, 185, 129, 0.32);
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.07), rgba(11, 18, 27, 0.95));
+  border: 1px solid var(--pp-accent);
   border-radius: 16px;
   padding: 13px 14px;
   display: flex;
@@ -189,7 +175,7 @@
   height: 42px;
   min-width: 42px;
   border-radius: 12px;
-  background: var(--pp-accent, #10b981);
+  background: var(--pp-accent);
   color: #052016;
   font-weight: 900;
   font-size: 1.15rem;
@@ -221,7 +207,6 @@
   text-overflow: ellipsis;
 }
 
-/* Bottom Circular Action Row (Instagram Style) */
 .ppsh-actions-row {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
@@ -251,16 +236,11 @@
   align-items: center;
   justify-content: center;
   color: #f8fafc;
-  transition: transform 0.12s ease;
-}
-
-.ppsh-action-item:active .ppsh-circle-icon {
-  transform: scale(0.92);
 }
 
 .ppsh-circle-icon.ios-share {
-  background: var(--pp-accent, #10b981);
-  border-color: var(--pp-accent, #10b981);
+  background: var(--pp-accent);
+  border-color: var(--pp-accent);
   color: #052016;
 }
 
