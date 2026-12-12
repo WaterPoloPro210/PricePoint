@@ -1254,3 +1254,38 @@ window.PRICEPOINT_CATALOG.push(
   { title: "World Cruise 180-Day Around-the-World Luxury Cabin", price: 85000, category: "Travel & Experiences", wiki: "Cruise ship" },
   { title: "Antarctic South Pole Fly-In Expedition from Cape Town", price: 68000, category: "Travel & Experiences", wiki: "South Pole" }
 );
+
+/* ============================================================================
+   IMAGE SEARCH HINT CLEANER (Fixes Storefront/Building Photos on Products)
+   ============================================================================ */
+(function cleanProductWikiHints() {
+  if (!Array.isArray(window.PRICEPOINT_CATALOG)) return;
+
+  const BRAND_PAGE_PATTERN =
+    /\((company\vert{}brand\vert{}jeweler\vert{}perfume house\vert{}retailer\vert{}airline\vert{}restaurant\vert{}sportswear\vert{}clothing\vert{}luggage\vert{}mattress\vert{}group\vert{}studio\vert{}bank\vert{}entertainment)\)/i;
+
+  const GENERIC_BRAND_WIKIS = new Set([
+    "Tiffany & Co.", "Cartier (jeweler)", "Bulgari", "Van Cleef & Arpels",
+    "Chopard", "Graff Diamonds", "Harry Winston", "Boucheron", "Piaget SA",
+    "Chaumet", "Swarovski", "David Yurman", "Gucci", "Prada", "Chanel",
+    "Louis Vuitton", "Hermès", "Dior", "Burberry", "Moncler", "Bottega Veneta",
+    "Goyard", "Balenciaga", "Rick Owens", "Thom Browne", "Acne Studios",
+    "Apple Inc.", "Samsung Electronics", "Sony", "Sonos", "Bose Corporation",
+    "Dyson (company)", "DJI", "GoPro", "Anker Innovations", "Logitech",
+    "Starbucks", "Dunkin'", "McDonald's", "Chick-fil-A", "Subway (restaurant)",
+    "Domino's", "Krispy Kreme", "Cinnabon", "Shake Shack", "Five Guys"
+  ]);
+
+  const seenTitles = new Set();
+  window.PRICEPOINT_CATALOG = window.PRICEPOINT_CATALOG.filter((item) => {
+    if (!item || !item.title || seenTitles.has(item.title)) return false;
+    seenTitles.add(item.title);
+
+    if (item.category !== "Companies" && item.wiki) {
+      if (BRAND_PAGE_PATTERN.test(item.wiki) || GENERIC_BRAND_WIKIS.has(item.wiki)) {
+        item.wiki = item.title.replace(/\s*\([^)]*\)/g, "").trim();
+      }
+    }
+    return true;
+  });
+})();
