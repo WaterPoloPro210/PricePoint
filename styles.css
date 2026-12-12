@@ -100,3 +100,179 @@
   font-weight: 800;
   cursor: pointer;
 }
+/* =========================================================
+   Instagram-Style Share Bottom Sheet + Native iOS Trigger
+   ========================================================= */
+.ppsh-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(3, 7, 14, 0.72);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  z-index: 99999;
+  display: none;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+.ppsh-backdrop.open {
+  display: flex;
+}
+
+.ppsh-sheet {
+  width: 100%;
+  max-width: 480px;
+  background: #131c27;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 24px 24px 0 0;
+  padding: 10px 18px calc(22px + env(safe-area-inset-bottom, 0px));
+  color: #f8fafc;
+  box-shadow: 0 -16px 40px rgba(0, 0, 0, 0.55);
+  animation: ppshSlideUp 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes ppshSlideUp {
+  from { transform: translateY(100%); }
+  to { transform: translateY(0); }
+}
+
+.ppsh-handle {
+  width: 38px;
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.22);
+  margin: 0 auto 14px;
+}
+
+.ppsh-top-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+
+.ppsh-heading {
+  font-size: 0.98rem;
+  font-weight: 900;
+}
+
+.ppsh-close-btn {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.07);
+  color: #cbd5e1;
+  font-size: 0.95rem;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+/* Preview Card (Matches iOS Share Card Top Preview) */
+.ppsh-preview-card {
+  background: linear-gradient(145deg, rgba(16, 185, 129, 0.14), rgba(11, 18, 27, 0.95));
+  border: 1px solid rgba(16, 185, 129, 0.32);
+  border-radius: 16px;
+  padding: 13px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.ppsh-preview-badge {
+  width: 42px;
+  height: 42px;
+  min-width: 42px;
+  border-radius: 12px;
+  background: var(--pp-accent, #10b981);
+  color: #052016;
+  font-weight: 900;
+  font-size: 1.15rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.ppsh-preview-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.ppsh-preview-title {
+  font-size: 0.9rem;
+  font-weight: 900;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ppsh-preview-sub {
+  font-size: 0.75rem;
+  color: #94a3b8;
+  font-weight: 700;
+  margin-top: 2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Bottom Circular Action Row (Instagram Style) */
+.ppsh-actions-row {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+  padding-top: 4px;
+}
+
+.ppsh-action-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+  background: none;
+  border: none;
+  color: #e2e8f0;
+  cursor: pointer;
+  padding: 0;
+}
+
+.ppsh-circle-icon {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: #1b2636;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #f8fafc;
+  transition: transform 0.12s ease;
+}
+
+.ppsh-action-item:active .ppsh-circle-icon {
+  transform: scale(0.92);
+}
+
+.ppsh-circle-icon.ios-share {
+  background: var(--pp-accent, #10b981);
+  border-color: var(--pp-accent, #10b981);
+  color: #052016;
+}
+
+.ppsh-circle-icon.imessage {
+  background: #22c55e;
+  border-color: #22c55e;
+  color: #ffffff;
+}
+
+.ppsh-action-label {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #cbd5e1;
+  white-space: nowrap;
+}
