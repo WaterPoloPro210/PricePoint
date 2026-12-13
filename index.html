@@ -2288,7 +2288,7 @@
     };
   })();
   </script>
-  <!-- =========================================================================
+<!-- =========================================================================
        PRICEPOINT ADD-ON UPGRADE BLOCK (PASTE RIGHT BEFORE </body>)
        ========================================================================= -->
   <style>
@@ -2335,6 +2335,27 @@
     .pp-view.active {
       display: block !important;
     }
+    /* Keep Mobile Share Sheet cleanly ABOVE the bottom nav */
+    #ppshBackdrop,
+    .ppsh-backdrop {
+      z-index: 250000 !important;
+    }
+    #ppshBackdrop .ppsh-sheet,
+    .ppsh-sheet {
+      position: relative !important;
+      z-index: 250001 !important;
+      padding-bottom: calc(28px + env(safe-area-inset-bottom, 16px)) !important;
+      max-height: 88vh !important;
+      overflow-y: auto !important;
+    }
+    .ppsh-actions-row {
+      margin-top: 14px !important;
+      padding-bottom: 6px !important;
+    }
+    .ppsh-action-item {
+      touch-action: manipulation !important;
+      cursor: pointer !important;
+    }
     .pp-tier-icon-wrap {
       display: inline-flex;
       align-items: center;
@@ -2343,27 +2364,6 @@
     }
     .pp-tier-icon-wrap svg {
       flex-shrink: 0;
-    }
-    .pprk-scope-row {
-      display: flex;
-      gap: 6px;
-      margin-top: 10px;
-    }
-    .pprk-scope-btn {
-      flex: 1;
-      padding: 6px 10px;
-      border-radius: 10px;
-      border: 1px solid var(--pp-border);
-      background: var(--pp-surface-2);
-      color: var(--pp-muted);
-      font-size: 0.74rem;
-      font-weight: 800;
-      cursor: pointer;
-    }
-    .pprk-scope-btn.active {
-      background: var(--pp-accent);
-      color: #fff;
-      border-color: var(--pp-accent);
     }
     .ppf-friend-avatar {
       width: 36px;
@@ -2393,6 +2393,7 @@
     const RANKED_KEY = "pp_ranked_state_v1";
     const DAILY_KEY = "pp_daily_run_v2";
     const FRIENDS_KEY = "pp_friend_scores_v1";
+    const CHALLENGES_KEY = "pp_challenges_v1";
 
     /* -------------------------------------------------------------------------
        0. GUARANTEED 5-TAB NAVIGATION SWITCHER (DIRECT BUTTON BINDING)
@@ -2420,7 +2421,7 @@
           mountSocialFriendsCard();
           upgradeRankedTierBadge();
         } else if (tabId === "ppViewRanks") {
-          renderGlobalLeaderboard();
+          renderBotFreeLeaderboard();
         } else if (tabId === "ppViewProfile" && typeof window.__ppSyncProfile === "function") {
           window.__ppSyncProfile();
         }
@@ -2532,7 +2533,215 @@
     }
 
     /* -------------------------------------------------------------------------
-       2. CATALOG LOOKUP & SITUATIONAL SLIDER (NO SNAPPING ON SMALL VALUES)
+       2. UNIFIED SINGLE-BUBBLE SHARE SHEET WITH 🟩🟨🟥 EMOJI SCORE GRID
+       ------------------------------------------------------------------------- */
+    let liveStageAccuracies = [];
+    let lastRecordedStageRound = "";
+    let lastCompletedStageEmojis = "";
+
+    function accToSquareEmoji(acc) {
+      const n = Number(acc) || 0;
+      if (n >= 80) return "🟩";
+      if (n >= 50) return "🟨";
+      return "🟥";
+    }
+
+    function accuraciesToEmojiRow(list) {
+      if (!Array.isArray(list) || list.length === 0) return "";
+      return list.map(accToSquareEmoji).join("");
+    }
+
+    function getDailyEmojiRow() {
+      try {
+        const dSt = JSON.parse(localStorage.getItem(DAILY_KEY) || "null");
+        if (dSt && Array.isArray(dSt.accuracies) && dSt.accuracies.length > 0) {
+          return accuraciesToEmojiRow(dSt.accuracies);
+        }
+      } catch {}
+      return "";
+    }
+
+    function recordStageRoundAccuracyIfNew() {
+      const stage = document.getElementById("ppPlayStage");
+      if (!stage) return;
+      const bannerTxt = stage.querySelector(".pps-orig-banner")?.textContent || "";
+      if (bannerTxt.includes("COMPLETE")) {
+        if (liveStageAccuracies.length > 0) {
+          lastCompletedStageEmojis = accuraciesToEmojiRow(liveStageAccuracies);
+        }
+        return;
+      }
+      const roundPill = stage.querySelector(".pps-orig-subbar .pps-orig-pill:last-child")?.textContent?.trim() || "";
+      const htmlTxt = stage.innerText || "";
+      const match = htmlTxt.match(/(\d{1,3})%\s*Accuracy/i);
+      if (match && roundPill) {
+        const sig = `${roundPill}__${match[1]}`;
+        if (sig !== lastRecordedStageRound) {
+          lastRecordedStageRound = sig;
+          liveStageAccuracies.push(Number(match[1]));
+          lastCompletedStageEmojis = accuraciesToEmojiRow(liveStageAccuracies);
+        }
+      }
+    }
+
+    function buildSingleUnifiedShareMessage(data) {
+      const title = (data && data.title) || "PricePoint Challenge";
+      const subtitle = (data && data.subtitle) || "";
+      const rawText = (data && data.text) || "";
+      const url = (data && data.url) || `${window.location.origin}${window.location.pathname}`;
+
+      let emojiRow = "";
+      if (/Daily Showdown/i.test(title) || /Daily Showdown/i.test(rawText)) {
+        emojiRow = getDailyEmojiRow();
+      } else if (/Challenge #/i.test(title) || /Challenge #/i.test(rawText)) {
+        const codeMatch = (title + " " + rawText).match(/#(\d{4})/);
+        if (codeMatch) {
+          try {
+            const chList = JSON.parse(localStorage.getItem(CHALLENGES_KEY) || "[]");
+            const found = chList.find((c) => String(c.code) === codeMatch[1]);
+            if (found && found.emojiGrid) {
+              emojiRow = found.emojiGrid;
+            } else if (lastCompletedStageEmojis && /scored/i.test(rawText)) {
+              emojiRow = lastCompletedStageEmojis;
+              if (found) {
+                found.emojiGrid = emojiRow;
+                localStorage.setItem(CHALLENGES_KEY, JSON.stringify(chList));
+              }
+            }
+          } catch {}
+        }
+        if (!emojiRow && /scored/i.test(rawText) && lastCompletedStageEmojis) {
+          emojiRow = lastCompletedStageEmojis;
+        }
+      }
+
+      const cleanPrompt = rawText
+        .replace(/:\s*$/, "")
+        .replace(/\s+here\s*$/i, "")
+        .replace(/\s+first\s*$/i, "")
+        .trim();
+
+      const lines = [];
+      lines.push(`⚡ ${title}`);
+      if (cleanPrompt) {
+        lines.push(cleanPrompt);
+      } else if (subtitle) {
+        lines.push(subtitle);
+      }
+      if (emojiRow) {
+        lines.push(emojiRow);
+      }
+      lines.push(`Play & beat my score: ${url}`);
+
+      return {
+        fullMessage: lines.join("\n"),
+        emojiRow,
+        title,
+        subtitle,
+        url
+      };
+    }
+
+    function installUnifiedShareSheet() {
+      const backdrop = document.getElementById("ppshBackdrop");
+      if (!backdrop) return;
+
+      let activeShare = {
+        fullMessage: `⚡ PricePoint\nThink you know what things cost?\n${window.location.origin}${window.location.pathname}`,
+        emojiRow: "",
+        title: "PricePoint Challenge",
+        subtitle: "5-Round Price Guess",
+        url: `${window.location.origin}${window.location.pathname}`
+      };
+
+      window.ppOpenShareSheet = function (data) {
+        activeShare = buildSingleUnifiedShareMessage(data);
+        const titleEl = document.getElementById("ppshPreviewTitle");
+        const subEl = document.getElementById("ppshPreviewSub");
+        const copyLbl = document.getElementById("ppshCopyLabel");
+
+        if (titleEl) titleEl.textContent = activeShare.title;
+        if (subEl) {
+          subEl.textContent = activeShare.emojiRow
+            ? `${activeShare.emojiRow} • ${activeShare.subtitle || "Tap below to send"}`
+            : (activeShare.subtitle || activeShare.url);
+        }
+        if (copyLbl) copyLbl.textContent = "Copy";
+        backdrop.classList.add("open");
+      };
+
+      function closeSheet() {
+        backdrop.classList.remove("open");
+      }
+
+      const closeBtn = document.getElementById("ppshCloseBtn");
+      if (closeBtn) {
+        closeBtn.onclick = (e) => {
+          e.stopPropagation();
+          closeSheet();
+        };
+      }
+
+      backdrop.onclick = (e) => {
+        if (e.target === backdrop) closeSheet();
+      };
+
+      const sendOneBigMessageNative = (e) => {
+        if (e) e.stopPropagation();
+        if (navigator.share) {
+          navigator.share({
+            text: activeShare.fullMessage
+          }).catch(() => {});
+        } else {
+          copyUnifiedMessage();
+        }
+      };
+
+      const copyUnifiedMessage = (e) => {
+        if (e) e.stopPropagation();
+        const lbl = document.getElementById("ppshCopyLabel");
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(activeShare.fullMessage).catch(() => {});
+        } else {
+          const ta = document.createElement("textarea");
+          ta.value = activeShare.fullMessage;
+          ta.style.position = "fixed";
+          ta.style.opacity = "0";
+          document.body.appendChild(ta);
+          ta.select();
+          try { document.execCommand("copy"); } catch {}
+          ta.remove();
+        }
+        if (lbl) {
+          lbl.textContent = "Copied!";
+          setTimeout(() => { lbl.textContent = "Copy"; }, 1800);
+        }
+      };
+
+      const nativeBtn = document.getElementById("ppshNativeBtn");
+      const moreBtn = document.getElementById("ppshMoreBtn");
+      const smsBtn = document.getElementById("ppshSmsBtn");
+      const copyBtn = document.getElementById("ppshCopyBtn");
+
+      if (nativeBtn) nativeBtn.onclick = sendOneBigMessageNative;
+      if (moreBtn) moreBtn.onclick = sendOneBigMessageNative;
+      if (copyBtn) copyBtn.onclick = copyUnifiedMessage;
+
+      if (smsBtn) {
+        smsBtn.onclick = (e) => {
+          e.stopPropagation();
+          const body = encodeURIComponent(activeShare.fullMessage);
+          const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+            (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+          window.location.href = isIOS ? `sms:&body=${body}` : `sms:?body=${body}`;
+        };
+      }
+    }
+
+    installUnifiedShareSheet();
+
+    /* -------------------------------------------------------------------------
+       3. CATALOG LOOKUP & SITUATIONAL SLIDER (NO SNAPPING ON SMALL VALUES)
        ------------------------------------------------------------------------- */
     function findItemByTitle(titleText) {
       const clean = (titleText || "").trim();
@@ -2708,7 +2917,7 @@
     }, true);
 
     /* -------------------------------------------------------------------------
-       3. SMART STOCK & PRODUCT PHOTO RESOLVER
+       4. SMART STOCK & PRODUCT PHOTO RESOLVER
        ------------------------------------------------------------------------- */
     const SMART_PHOTO_CACHE = {};
 
@@ -2928,6 +3137,8 @@
     const playStageEl = document.getElementById("ppPlayStage");
     if (playStageEl) {
       new MutationObserver(() => {
+        recordStageRoundAccuracyIfNew();
+
         const mediaBox = document.getElementById("ppsMediaBox");
         const slider = document.getElementById("ppsSlider");
         if (!mediaBox || !slider) {
@@ -2937,6 +3148,12 @@
         const titleDiv = mediaBox.nextElementSibling;
         const t = (titleDiv?.textContent || "").trim();
         const roundPill = document.querySelector("#ppPlayStage .pps-orig-subbar .pps-orig-pill:last-child")?.textContent || "";
+        if (roundPill.startsWith("1/") || roundPill === "1") {
+          if (!lastStageKey.endsWith(`__${roundPill}`)) {
+            liveStageAccuracies = [];
+            lastRecordedStageRound = "";
+          }
+        }
         const stageKey = `${t}__${roundPill}`;
         if (!t || stageKey === lastStageKey) return;
         lastStageKey = stageKey;
@@ -2948,20 +3165,31 @@
     }
 
     /* -------------------------------------------------------------------------
-       4. FRIENDS LIST ON THE SOCIAL TAB
+       5. BOT-FREE FRIENDS ROSTER ON SOCIAL TAB
        ------------------------------------------------------------------------- */
-    function loadFriendsList() {
+    const BANNED_BOT_NAMES = new Set([
+      "vaulthunter", "apexpricer", "markethawk", "tagsniper",
+      "scaleking", "priceviper", "cartscout", "dealfinder"
+    ]);
+
+    function loadRealFriendsList() {
       try {
-        const list = JSON.parse(localStorage.getItem(FRIENDS_KEY) || "[]");
-        return Array.isArray(list) ? list : [];
+        const raw = JSON.parse(localStorage.getItem(FRIENDS_KEY) || "[]");
+        if (!Array.isArray(raw)) return [];
+        const cleaned = raw.filter((f) => f && f.name && !BANNED_BOT_NAMES.has(String(f.name).trim().toLowerCase()));
+        if (cleaned.length !== raw.length) {
+          localStorage.setItem(FRIENDS_KEY, JSON.stringify(cleaned));
+        }
+        return cleaned;
       } catch {
         return [];
       }
     }
 
-    function saveFriendsList(list) {
+    function saveRealFriendsList(list) {
       try {
-        localStorage.setItem(FRIENDS_KEY, JSON.stringify(list));
+        const cleaned = (list || []).filter((f) => f && f.name && !BANNED_BOT_NAMES.has(String(f.name).trim().toLowerCase()));
+        localStorage.setItem(FRIENDS_KEY, JSON.stringify(cleaned));
       } catch {}
     }
 
@@ -2978,14 +3206,14 @@
         socialView.insertBefore(rosterCard, challengeCard);
       }
 
-      const friends = loadFriendsList();
+      const friends = loadRealFriendsList();
       rosterCard.innerHTML = `
         <div class="ppc-wide-head">
           <div class="ppc-wide-title">Your Friends</div>
           <span class="ppc-wide-badge">${friends.length} ${friends.length === 1 ? "Friend" : "Friends"}</span>
         </div>
         <div class="ppc-wide-sub">
-          Friends you challenge or add appear here so you can compare ranks and rematch anytime.
+          Friends you challenge or add appear here and on your bot-free leaderboard.
         </div>
 
         <div style="display:flex; gap:8px; margin-top:10px;">
@@ -3027,23 +3255,23 @@
       if (addBtn && addInput) {
         addBtn.onclick = () => {
           const name = addInput.value.trim().slice(0, 20);
-          if (!name) return;
-          const list = loadFriendsList();
+          if (!name || BANNED_BOT_NAMES.has(name.toLowerCase())) return;
+          const list = loadRealFriendsList();
           if (!list.some((x) => (x.name || "").toLowerCase() === name.toLowerCase())) {
             list.push({
               name,
               lvl: 1,
-              xp: 120,
-              accuracy: 72,
-              plays: 5,
-              rp: 1025,
+              xp: 0,
+              accuracy: 0,
+              plays: 0,
+              rp: 1000,
               streak: 1,
               daily: 0
             });
-            saveFriendsList(list);
+            saveRealFriendsList(list);
           }
           mountSocialFriendsCard();
-          renderGlobalLeaderboard();
+          renderBotFreeLeaderboard();
         };
       }
 
@@ -3057,55 +3285,20 @@
     mountSocialFriendsCard();
 
     /* -------------------------------------------------------------------------
-       5. GLOBAL LEADERBOARD ON THE RANKS TAB
+       6. STRICTLY BOT-FREE LEADERBOARD ON THE RANKS TAB (YOU + REAL FRIENDS ONLY)
        ------------------------------------------------------------------------- */
-    const GLOBAL_CONTENDERS = [
-      { name: "VaultHunter", lvl: 9, xp: 4820, accuracy: 86, plays: 214, rp: 1940, streak: 14, daily: 4620 },
-      { name: "ApexPricer", lvl: 8, xp: 3910, accuracy: 83, plays: 178, rp: 1760, streak: 11, daily: 4410 },
-      { name: "MarketHawk", lvl: 7, xp: 2980, accuracy: 79, plays: 142, rp: 1590, streak: 9, daily: 4180 },
-      { name: "TagSniper", lvl: 6, xp: 2240, accuracy: 76, plays: 109, rp: 1410, streak: 7, daily: 3950 },
-      { name: "ScaleKing", lvl: 5, xp: 1690, accuracy: 74, plays: 84, rp: 1280, streak: 6, daily: 3720 },
-      { name: "PriceViper", lvl: 4, xp: 1180, accuracy: 71, plays: 61, rp: 1150, streak: 4, daily: 3490 },
-      { name: "CartScout", lvl: 3, xp: 640, accuracy: 68, plays: 35, rp: 1060, streak: 3, daily: 3120 },
-      { name: "DealFinder", lvl: 2, xp: 290, accuracy: 64, plays: 18, rp: 1015, streak: 2, daily: 2780 }
-    ];
-
-    let leaderboardScope = "global";
-
-    function injectGlobalLeaderboardControls() {
+    function renderBotFreeLeaderboard() {
       const ranksCard = document.querySelector("#ppViewRanks .pp-card");
-      const filterBar = document.getElementById("pprkFilterBar");
-      if (!ranksCard || !filterBar) return;
-
-      const titleEl = ranksCard.querySelector("div > div");
-      if (titleEl) titleEl.textContent = "Global Leaderboard";
-
-      if (!document.getElementById("pprkScopeRow")) {
-        const scopeRow = document.createElement("div");
-        scopeRow.className = "pprk-scope-row";
-        scopeRow.id = "pprkScopeRow";
-        scopeRow.innerHTML = `
-          <button type="button" class="pprk-scope-btn active" data-scope="global">Global Rankings</button>
-          <button type="button" class="pprk-scope-btn" data-scope="friends">Friends Only</button>
-        `;
-        ranksCard.insertBefore(scopeRow, filterBar);
-
-        scopeRow.addEventListener("click", (e) => {
-          const btn = e.target.closest(".pprk-scope-btn");
-          if (!btn) return;
-          leaderboardScope = btn.dataset.scope || "global";
-          scopeRow.querySelectorAll(".pprk-scope-btn").forEach((b) => b.classList.remove("active"));
-          btn.classList.add("active");
-          renderGlobalLeaderboard();
-        });
-      }
-    }
-
-    function renderGlobalLeaderboard() {
-      injectGlobalLeaderboardControls();
       const board = document.getElementById("pprkDynamicBoard");
       const lbl = document.getElementById("pprkActiveStatLabel");
       if (!board) return;
+
+      if (ranksCard) {
+        const titleEl = ranksCard.querySelector("div > div");
+        if (titleEl) titleEl.textContent = "Friends Leaderboard";
+        const oldScopeRow = document.getElementById("pprkScopeRow");
+        if (oldScopeRow) oldScopeRow.remove();
+      }
 
       const sortKey = document.querySelector("#pprkFilterBar .pprk-filter-chip.active")?.dataset.sort || "xp";
 
@@ -3144,7 +3337,7 @@
         daily: userDaily
       };
 
-      const friendEntries = loadFriendsList().map((f) => ({
+      const friendEntries = loadRealFriendsList().map((f) => ({
         name: f.name,
         isYou: false,
         lvl: Number(f.lvl) || 1,
@@ -3156,37 +3349,24 @@
         daily: Number(f.daily) || 0
       }));
 
-      let pool = [youEntry, ...friendEntries];
-      if (leaderboardScope === "global") {
-        const existingNames = new Set(pool.map((p) => p.name.toLowerCase()));
-        GLOBAL_CONTENDERS.forEach((g) => {
-          if (!existingNames.has(g.name.toLowerCase())) {
-            pool.push({ ...g, isYou: false });
-          }
-        });
-      }
-
+      const pool = [youEntry, ...friendEntries];
       pool.sort((a, b) => (b[sortKey] || 0) - (a[sortKey] || 0));
 
       const labelMap = {
-        xp: "Global • Sorted by XP",
-        accuracy: "Global • Sorted by Accuracy",
-        plays: "Global • Sorted by Plays",
-        rp: "Global • Sorted by Ranked RP",
-        streak: "Global • Sorted by Streak",
-        daily: "Global • Sorted by Daily"
+        xp: "Bot-Free • Sorted by XP",
+        accuracy: "Bot-Free • Sorted by Accuracy",
+        plays: "Bot-Free • Sorted by Plays",
+        rp: "Bot-Free • Sorted by Ranked RP",
+        streak: "Bot-Free • Sorted by Streak",
+        daily: "Bot-Free • Sorted by Daily"
       };
-      if (lbl) {
-        lbl.textContent = leaderboardScope === "friends"
-          ? "Friends • " + (labelMap[sortKey] || "").replace("Global • ", "")
-          : (labelMap[sortKey] || "Global • Sorted by XP");
-      }
+      if (lbl) lbl.textContent = labelMap[sortKey] || "Bot-Free • Sorted by XP";
 
       const yourRankIdx = pool.findIndex((p) => p.isYou);
-      const yourStandingBanner = `
+      const standingBanner = `
         <div style="display:flex; justify-content:space-between; align-items:center; padding:8px 12px; margin-bottom:10px; border-radius:12px; background:var(--pp-surface-2); border:1px solid var(--pp-border); font-size:0.76rem; font-weight:800;">
-          <span style="color:var(--pp-muted);">${leaderboardScope === "global" ? "Your Global Standing" : "Your Friends Standing"}</span>
-          <span style="color:var(--pp-accent);">#${yourRankIdx + 1} of ${pool.length} Players</span>
+          <span style="color:var(--pp-muted);">Your Standing (Real Players Only)</span>
+          <span style="color:var(--pp-accent);">#${yourRankIdx + 1} of ${pool.length} ${pool.length === 1 ? "Player" : "Players"}</span>
         </div>
       `;
 
@@ -3216,17 +3396,23 @@
         `;
       }).join("");
 
-      board.innerHTML = yourStandingBanner + rowsHtml;
+      const emptyFriendsHint = friendEntries.length === 0 ? `
+        <div style="margin-top:10px; padding:10px 12px; border-radius:12px; background:var(--pp-surface-2); border:1px dashed var(--pp-border); font-size:0.76rem; color:var(--pp-muted); text-align:center;">
+          Zero bots here! Add or challenge friends on the <strong>Social</strong> tab to compare scores.
+        </div>
+      ` : "";
+
+      board.innerHTML = standingBanner + rowsHtml + emptyFriendsHint;
     }
 
-    window.__ppSyncRanks = renderGlobalLeaderboard;
+    window.__ppSyncRanks = renderBotFreeLeaderboard;
     const ranksFilterBar = document.getElementById("pprkFilterBar");
     if (ranksFilterBar) {
       ranksFilterBar.addEventListener("click", () => {
-        setTimeout(renderGlobalLeaderboard, 0);
+        setTimeout(renderBotFreeLeaderboard, 0);
       });
     }
-    renderGlobalLeaderboard();
+    renderBotFreeLeaderboard();
   })();
   </script>
 </body>
