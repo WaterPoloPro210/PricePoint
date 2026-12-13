@@ -2288,10 +2288,28 @@
     };
   })();
   </script>
-  <!-- =========================================================================
+<!-- =========================================================================
        PRICEPOINT ADD-ON UPGRADE BLOCK (PASTE RIGHT BEFORE </body>)
        ========================================================================= -->
   <style>
+    #ppBottomNav {
+      z-index: 99999 !important;
+      pointer-events: auto !important;
+    }
+    #ppBottomNav .pp-nav-inner,
+    #ppBottomNav .pp-nav-btn {
+      pointer-events: auto !important;
+      touch-action: manipulation !important;
+      cursor: pointer !important;
+      position: relative;
+      z-index: 2;
+    }
+    .pp-view {
+      display: none !important;
+    }
+    .pp-view.active {
+      display: block !important;
+    }
     .pp-tier-icon-wrap {
       display: inline-flex;
       align-items: center;
@@ -2352,6 +2370,65 @@
     const FRIENDS_KEY = "pp_friend_scores_v1";
 
     /* -------------------------------------------------------------------------
+       0. GUARANTEED 5-TAB NAVIGATION SWITCHER (iOS SAFARI TOUCH + CLICK SAFE)
+       ------------------------------------------------------------------------- */
+    const TAB_ORDER = ["ppViewHome", "ppViewPlay", "ppViewSocial", "ppViewRanks", "ppViewProfile"];
+
+    function forceActivateTab(tabId) {
+      if (!tabId) return;
+      document.querySelectorAll(".pp-view").forEach((view) => {
+        const isTarget = view.id === tabId;
+        view.classList.toggle("active", isTarget);
+        view.style.setProperty("display", isTarget ? "block" : "none", "important");
+      });
+
+      const navBtns = Array.from(document.querySelectorAll("#ppBottomNav .pp-nav-btn"));
+      navBtns.forEach((btn, idx) => {
+        const btnTab = btn.dataset.tab || TAB_ORDER[idx];
+        btn.classList.toggle("active", btnTab === tabId);
+      });
+
+      window.scrollTo(0, 0);
+
+      try {
+        if (tabId === "ppViewSocial") {
+          mountSocialFriendsCard();
+          upgradeRankedTierBadge();
+        } else if (tabId === "ppViewRanks") {
+          renderGlobalLeaderboard();
+        } else if (tabId === "ppViewProfile" && typeof window.__ppSyncProfile === "function") {
+          window.__ppSyncProfile();
+        }
+      } catch (err) {
+        console.error("Tab sync error:", err);
+      }
+    }
+
+    function resolveTabFromButton(btn) {
+      if (!btn) return "";
+      if (btn.dataset && btn.dataset.tab) return btn.dataset.tab;
+      const navBtns = Array.from(document.querySelectorAll("#ppBottomNav .pp-nav-btn"));
+      const idx = navBtns.indexOf(btn);
+      return idx >= 0 ? TAB_ORDER[idx] : "";
+    }
+
+    document.addEventListener("click", (e) => {
+      const navBtn = e.target && e.target.closest("#ppBottomNav .pp-nav-btn");
+      if (navBtn) {
+        const targetTab = resolveTabFromButton(navBtn);
+        if (targetTab) forceActivateTab(targetTab);
+        return;
+      }
+      if (e.target && e.target.closest("#pphJumpFriendsBtn")) {
+        forceActivateTab("ppViewSocial");
+      } else if (e.target && e.target.closest("#pphJumpPlayBtn")) {
+        forceActivateTab("ppViewPlay");
+      } else if (e.target && e.target.closest("#pp1OpenDailyFromPlay")) {
+        forceActivateTab("ppViewHome");
+      }
+    }, true);
+
+    /* -------------------------------------------------------------------------
        1. CUSTOM SVG RANK EMBLEMS & TROPHY ICON (REPLACES EMOJIS)
        ------------------------------------------------------------------------- */
     function getTierSvgData(rp) {
@@ -2403,13 +2480,11 @@
       return `<span class="pp-tier-icon-wrap" style="color:${t.color};">${t.svg}<span>${t.name}</span></span>`;
     }
 
-    /* Replace Home Ranked button emoji with crisp SVG trophy */
     const homeRankedBtn = document.getElementById("pphLaunchRankedBtn");
     if (homeRankedBtn) {
       homeRankedBtn.innerHTML = `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4a2 2 0 0 1-2-2V5h4"/><path d="M18 9h2a2 2 0 0 0 2-2V5h-4"/><path d="M6 4h12v6a6 6 0 0 1-12 0V4z"/><line x1="12" y1="16" x2="12" y2="20"/><line x1="8" y1="20" x2="16" y2="20"/></svg><span>Play Ranked Match</span>`;
     }
 
-    /* Upgrade Ranked Arena Tier Badge from emoji to SVG emblem */
     function upgradeRankedTierBadge() {
       const badge = document.getElementById("pprTierBadge");
       if (!badge) return;
@@ -2455,34 +2530,15 @@
       let min = 1;
       let max = 1000;
 
-      if (actual <= 35) {
-        min = 1;
-        max = 60;
-      } else if (actual <= 100) {
-        min = 5;
-        max = 200;
-      } else if (actual <= 400) {
-        min = 20;
-        max = 800;
-      } else if (actual <= 1500) {
-        min = 50;
-        max = 2500;
-      } else if (actual <= 10000) {
-        min = 250;
-        max = 15000;
-      } else if (actual <= 100000) {
-        min = 2000;
-        max = 150000;
-      } else if (actual <= 2000000) {
-        min = 25000;
-        max = 3000000;
-      } else if (actual <= 100000000) {
-        min = 500000;
-        max = 150000000;
-      } else {
-        min = 25000000;
-        max = 15000000000;
-      }
+      if (actual <= 35) { min = 1; max = 60; }
+      else if (actual <= 100) { min = 5; max = 200; }
+      else if (actual <= 400) { min = 20; max = 800; }
+      else if (actual <= 1500) { min = 50; max = 2500; }
+      else if (actual <= 10000) { min = 250; max = 15000; }
+      else if (actual <= 100000) { min = 2000; max = 150000; }
+      else if (actual <= 2000000) { min = 25000; max = 3000000; }
+      else if (actual <= 100000000) { min = 500000; max = 150000000; }
+      else { min = 25000000; max = 15000000000; }
 
       if (/real estate|house|mansion|yacht|jet/.test(cat) && max < 10000000) {
         min = Math.max(min, 50000);
@@ -2519,7 +2575,6 @@
       return { min, max };
     }
 
-    /* Smooth mapping: pure linear on small ranges so every dollar glides with zero snapping */
     function smoothPosToPrice(pos, scale) {
       const t = Math.max(0, Math.min(10000, Number(pos))) / 10000;
       if (scale.max <= 1000) {
@@ -2585,7 +2640,6 @@
       }
     }
 
-    /* Capture-phase input handler: silky drag without snapping or rewriting slider.value mid-drag */
     document.addEventListener("input", (e) => {
       if (!e.isTrusted) return;
       const slider = e.target;
@@ -2610,7 +2664,6 @@
       }
     }, true);
 
-    /* Sync internal guess when user finishes dragging or clicks Lock In */
     function commitSliderValue(sliderId) {
       const slider = document.getElementById(sliderId);
       if (!slider || !slider._ppItem || !slider.dataset.ppSmoothVal) return;
@@ -2632,7 +2685,7 @@
     }, true);
 
     /* -------------------------------------------------------------------------
-       3. SMART STOCK & PRODUCT PHOTO RESOLVER (FIXES SMOOTHIES, TICKETS & MODELS)
+       3. SMART STOCK & PRODUCT PHOTO RESOLVER
        ------------------------------------------------------------------------- */
     const SMART_PHOTO_CACHE = {};
 
@@ -2643,14 +2696,12 @@
       const wiki = (item.wiki || "").trim();
       const queries = [];
 
-      /* Plane / Flight / Event Tickets -> Show actual tickets & boarding passes, NOT airplanes */
       if (/\b(plane ticket|flight ticket|airline ticket|airfare|boarding pass|first class flight|business class flight|round-trip flight|one-way flight)\b/.test(lower)) {
         queries.push("Boarding pass", "Airline ticket", "Flight ticket");
       } else if (/\b(ticket|concert pass|festival pass|season pass|vip pass)\b/.test(lower)) {
         queries.push("Ticket (admission)", "Concert ticket", "Event ticket");
       }
 
-      /* Food & Beverages -> Show food/drink stock photos, NEVER store buildings */
       if (/smoothie|milkshake|frappuccino|shake/.test(lower)) {
         queries.push(/strawberry/.test(lower) ? "Strawberry smoothie" : "Smoothie", "Fruit smoothie");
       } else if (/matcha/.test(lower)) {
@@ -2675,24 +2726,14 @@
         queries.push(/croissant/.test(lower) ? "Croissant" : "Pastry");
       }
 
-      /* Specific Tech / Camera Models -> Base product & Wikimedia Commons photos */
-      if (/gopro/.test(lower)) {
-        queries.push("GoPro", "Action camera");
-      } else if (/iphone/.test(lower)) {
-        queries.push("IPhone");
-      } else if (/macbook/.test(lower)) {
-        queries.push("MacBook Pro", "MacBook");
-      } else if (/ipad/.test(lower)) {
-        queries.push("IPad");
-      } else if (/airpods/.test(lower)) {
-        queries.push("AirPods");
-      } else if (/playstation|ps5/.test(lower)) {
-        queries.push("PlayStation 5");
-      } else if (/xbox/.test(lower)) {
-        queries.push("Xbox Series X and Series S");
-      } else if (/nintendo switch/.test(lower)) {
-        queries.push("Nintendo Switch");
-      }
+      if (/gopro/.test(lower)) queries.push("GoPro", "Action camera");
+      else if (/iphone/.test(lower)) queries.push("IPhone");
+      else if (/macbook/.test(lower)) queries.push("MacBook Pro", "MacBook");
+      else if (/ipad/.test(lower)) queries.push("IPad");
+      else if (/airpods/.test(lower)) queries.push("AirPods");
+      else if (/playstation|ps5/.test(lower)) queries.push("PlayStation 5");
+      else if (/xbox/.test(lower)) queries.push("Xbox Series X and Series S");
+      else if (/nintendo switch/.test(lower)) queries.push("Nintendo Switch");
 
       const isFoodOrTicket = /food|drink|dining|grocer/.test(cat) || /ticket|flight|smoothie|burger|coffee|latte|meal/.test(lower);
       const isStoreOrAirlineWiki = /market|burger|starbucks|mcdonald|wendy|chipotle|subway|air lines|airlines|airways|walmart|target|costco/i.test(wiki);
@@ -2817,7 +2858,6 @@
       }
     }
 
-    /* Prevent slower legacy Wikipedia fetches from overwriting our clean photo with a building */
     const ppdImgEl = document.getElementById("ppdImg");
     if (ppdImgEl) {
       new MutationObserver(() => {
@@ -2830,7 +2870,6 @@
       }).observe(ppdImgEl, { attributes: true, attributeFilter: ["src"] });
     }
 
-    /* Watch Daily title changes & Play Stage rounds */
     let lastDailyTitle = "";
     function onDailyRoundChanged() {
       const titleEl = document.getElementById("ppdTitle");
@@ -2976,7 +3015,7 @@
             saveFriendsList(list);
           }
           mountSocialFriendsCard();
-          if (typeof window.__ppSyncRanks === "function") window.__ppSyncRanks();
+          renderGlobalLeaderboard();
         };
       }
 
@@ -3110,9 +3149,8 @@
         daily: "Global • Sorted by Daily"
       };
       if (lbl) {
-        const prefix = leaderboardScope === "friends" ? "Friends • " : "";
         lbl.textContent = leaderboardScope === "friends"
-          ? prefix + (labelMap[sortKey] || "").replace("Global • ", "")
+          ? "Friends • " + (labelMap[sortKey] || "").replace("Global • ", "")
           : (labelMap[sortKey] || "Global • Sorted by XP");
       }
 
@@ -3153,7 +3191,6 @@
       board.innerHTML = yourStandingBanner + rowsHtml;
     }
 
-    /* Override __ppSyncRanks and wire stat filter chips so Global Leaderboard always stays active */
     window.__ppSyncRanks = renderGlobalLeaderboard;
     const ranksFilterBar = document.getElementById("pprkFilterBar");
     if (ranksFilterBar) {
@@ -3162,19 +3199,6 @@
       });
     }
     renderGlobalLeaderboard();
-
-    /* Refresh Friends Roster & Global Ranks whenever switching tabs */
-    document.querySelectorAll("#ppBottomNav .pp-nav-btn").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        if (btn.dataset.tab === "ppViewSocial") {
-          mountSocialFriendsCard();
-          upgradeRankedTierBadge();
-        }
-        if (btn.dataset.tab === "ppViewRanks") {
-          renderGlobalLeaderboard();
-        }
-      });
-    });
   })();
   </script>
 </body>
