@@ -2288,5 +2288,894 @@
     };
   })();
   </script>
+  <!-- =========================================================================
+       PRICEPOINT ADD-ON UPGRADE BLOCK (PASTE RIGHT BEFORE </body>)
+       ========================================================================= -->
+  <style>
+    .pp-tier-icon-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      vertical-align: middle;
+    }
+    .pp-tier-icon-wrap svg {
+      flex-shrink: 0;
+    }
+    .pprk-scope-row {
+      display: flex;
+      gap: 6px;
+      margin-top: 10px;
+    }
+    .pprk-scope-btn {
+      flex: 1;
+      padding: 6px 10px;
+      border-radius: 10px;
+      border: 1px solid var(--pp-border);
+      background: var(--pp-surface-2);
+      color: var(--pp-muted);
+      font-size: 0.74rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .pprk-scope-btn.active {
+      background: var(--pp-accent);
+      color: #fff;
+      border-color: var(--pp-accent);
+    }
+    .ppf-friend-avatar {
+      width: 36px;
+      height: 36px;
+      border-radius: 12px;
+      background: var(--pp-surface-2);
+      border: 1px solid var(--pp-border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 900;
+      font-size: 0.9rem;
+      color: var(--pp-accent);
+      flex-shrink: 0;
+    }
+    #pphLaunchRankedBtn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+  </style>
+
+  <script>
+  (function initPricePointAddonUpgrades() {
+    const SOCIAL_KEY = "pp_social_state_v1";
+    const RANKED_KEY = "pp_ranked_state_v1";
+    const DAILY_KEY = "pp_daily_run_v2";
+    const FRIENDS_KEY = "pp_friend_scores_v1";
+
+    /* -------------------------------------------------------------------------
+       1. CUSTOM SVG RANK EMBLEMS & TROPHY ICON (REPLACES EMOJIS)
+       ------------------------------------------------------------------------- */
+    function getTierSvgData(rp) {
+      const score = Number(rp) || 1000;
+      if (score >= 2200) {
+        return {
+          name: "Champion",
+          color: "#f59e0b",
+          svg: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18h18l-2-10-4.5 4L12 5l-2.5 7L5 8l-2 10z"/><line x1="3" y1="21" x2="21" y2="21"/></svg>'
+        };
+      }
+      if (score >= 1850) {
+        return {
+          name: "Diamond",
+          color: "#38bdf8",
+          svg: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="6 3 18 3 22 9 12 21 2 9 6 3"/><line x1="2" y1="9" x2="22" y2="9"/><polyline points="12 21 8 9 12 3 16 9 12 21"/></svg>'
+        };
+      }
+      if (score >= 1550) {
+        return {
+          name: "Platinum",
+          color: "#2dd4bf",
+          svg: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#2dd4bf" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 20 7 20 17 12 22 4 17 4 7 12 2"/><polygon points="12 7 16 12 12 17 8 12 12 7"/></svg>'
+        };
+      }
+      if (score >= 1300) {
+        return {
+          name: "Gold",
+          color: "#eab308",
+          svg: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#eab308" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l7 4v6c0 5-3.5 8.5-7 10-3.5-1.5-7-5-7-10V6l7-4z"/><polygon points="12 7.5 13.4 10.4 16.5 10.8 14.2 13 14.8 16.1 12 14.6 9.2 16.1 9.8 13 7.5 10.8 10.6 10.4 12 7.5"/></svg>'
+        };
+      }
+      if (score >= 1100) {
+        return {
+          name: "Silver",
+          color: "#cbd5e1",
+          svg: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#cbd5e1" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l7 4v6c0 5-3.5 8.5-7 10-3.5-1.5-7-5-7-10V6l7-4z"/><polyline points="8.5 12.5 11 15 15.5 9.5"/></svg>'
+        };
+      }
+      return {
+        name: "Bronze",
+        color: "#d97706",
+        svg: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#d97706" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l7 4v6c0 5-3.5 8.5-7 10-3.5-1.5-7-5-7-10V6l7-4z"/><circle cx="12" cy="11.5" r="2.5"/></svg>'
+      };
+    }
+
+    function renderTierSvgPill(rp) {
+      const t = getTierSvgData(rp);
+      return `<span class="pp-tier-icon-wrap" style="color:${t.color};">${t.svg}<span>${t.name}</span></span>`;
+    }
+
+    /* Replace Home Ranked button emoji with crisp SVG trophy */
+    const homeRankedBtn = document.getElementById("pphLaunchRankedBtn");
+    if (homeRankedBtn) {
+      homeRankedBtn.innerHTML = `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4a2 2 0 0 1-2-2V5h4"/><path d="M18 9h2a2 2 0 0 0 2-2V5h-4"/><path d="M6 4h12v6a6 6 0 0 1-12 0V4z"/><line x1="12" y1="16" x2="12" y2="20"/><line x1="8" y1="20" x2="16" y2="20"/></svg><span>Play Ranked Match</span>`;
+    }
+
+    /* Upgrade Ranked Arena Tier Badge from emoji to SVG emblem */
+    function upgradeRankedTierBadge() {
+      const badge = document.getElementById("pprTierBadge");
+      if (!badge) return;
+      let rp = 1000;
+      try {
+        const rSt = JSON.parse(localStorage.getItem(RANKED_KEY) || "null");
+        if (rSt && typeof rSt.rp === "number") rp = rSt.rp;
+      } catch {}
+      const html = renderTierSvgPill(rp);
+      if (badge.innerHTML !== html) {
+        badge.innerHTML = html;
+      }
+    }
+    upgradeRankedTierBadge();
+    const tierBadgeEl = document.getElementById("pprTierBadge");
+    if (tierBadgeEl) {
+      new MutationObserver(() => upgradeRankedTierBadge()).observe(tierBadgeEl, {
+        childList: true,
+        characterData: true,
+        subtree: true
+      });
+    }
+
+    /* -------------------------------------------------------------------------
+       2. CATALOG LOOKUP & SITUATIONAL SLIDER (NO SNAPPING ON SMALL VALUES)
+       ------------------------------------------------------------------------- */
+    function findItemByTitle(titleText) {
+      const clean = (titleText || "").trim();
+      if (!clean) return null;
+      const cat = Array.isArray(window.PRICEPOINT_CATALOG) ? window.PRICEPOINT_CATALOG : [];
+      return cat.find((it) => it && (it.title || "").trim() === clean) || {
+        title: clean,
+        category: "",
+        price: 100,
+        wiki: clean
+      };
+    }
+
+    function getSituationalScale(item) {
+      const cat = ((item && item.category) || "").toLowerCase();
+      const title = ((item && item.title) || "").toLowerCase();
+      const actual = Math.max(1, Number(item && item.price) || 100);
+      let min = 1;
+      let max = 1000;
+
+      if (actual <= 35) {
+        min = 1;
+        max = 60;
+      } else if (actual <= 100) {
+        min = 5;
+        max = 200;
+      } else if (actual <= 400) {
+        min = 20;
+        max = 800;
+      } else if (actual <= 1500) {
+        min = 50;
+        max = 2500;
+      } else if (actual <= 10000) {
+        min = 250;
+        max = 15000;
+      } else if (actual <= 100000) {
+        min = 2000;
+        max = 150000;
+      } else if (actual <= 2000000) {
+        min = 25000;
+        max = 3000000;
+      } else if (actual <= 100000000) {
+        min = 500000;
+        max = 150000000;
+      } else {
+        min = 25000000;
+        max = 15000000000;
+      }
+
+      if (/real estate|house|mansion|yacht|jet/.test(cat) && max < 10000000) {
+        min = Math.max(min, 50000);
+        max = Math.max(max, 25000000);
+      }
+      if (/ticket|flight|pass/.test(title) && actual <= 1500) {
+        min = 15;
+        max = Math.max(max, 1500);
+      }
+
+      while (actual < min && min > 1) min = Math.max(1, Math.floor(min / 5));
+      while (actual > max) max *= 2;
+      return { min, max };
+    }
+
+    function getLegacyScale(item) {
+      const cat = ((item && item.category) || "").toLowerCase();
+      const actual = Math.max(1, Number(item && item.price) || 100);
+      let min = 1;
+      let max = 10000;
+      if (/food|drink|snack|grocer|dining|restaurant|coffee|beverage/.test(cat)) { min = 1; max = 1000; }
+      else if (/book|toy|game|apparel|cloth|fashion|shoe|sneaker|beauty|home|kitchen|sport/.test(cat)) { min = 1; max = 5000; }
+      else if (/tech|electronic|gadget|phone|computer|audio|camera/.test(cat)) { min = 10; max = 25000; }
+      else if (/car|auto|vehicle|motorcycle|boat|watch|jewelry|luxury|art|collectible/.test(cat)) { min = 500; max = 1000000; }
+      else if (/real estate|house|mansion|property|yacht|jet|aircraft|island/.test(cat)) { min = 50000; max = 250000000; }
+      else if (/world|space|stat|company|brand|billion|mega|landmark/.test(cat)) { min = 1000000; max = 10000000000; }
+      else if (actual <= 1000) { min = 1; max = 1000; }
+      else if (actual <= 25000) { min = 10; max = 25000; }
+      else if (actual <= 1000000) { min = 500; max = 1000000; }
+      else if (actual <= 250000000) { min = 50000; max = 250000000; }
+      else { min = 1000000; max = 10000000000; }
+      while (actual < min && min > 1) min = Math.max(1, Math.floor(min / 10));
+      while (actual > max) max *= 10;
+      return { min, max };
+    }
+
+    /* Smooth mapping: pure linear on small ranges so every dollar glides with zero snapping */
+    function smoothPosToPrice(pos, scale) {
+      const t = Math.max(0, Math.min(10000, Number(pos))) / 10000;
+      if (scale.max <= 1000) {
+        const raw = scale.min + (scale.max - scale.min) * t;
+        return Math.max(scale.min, Math.min(scale.max, Math.round(raw)));
+      }
+      const curvedT = Math.pow(t, 2.1);
+      const raw = scale.min * Math.pow(scale.max / scale.min, curvedT);
+      return Math.max(scale.min, Math.min(scale.max, Math.round(raw)));
+    }
+
+    function legacyPriceToPos(price, scale) {
+      const clamped = Math.max(scale.min, Math.min(scale.max, Number(price) || scale.min));
+      if (scale.max <= 2000) {
+        const ratio = (clamped - scale.min) / Math.max(1, scale.max - scale.min);
+        const t = Math.pow(Math.max(0, Math.min(1, ratio)), 1 / 3.2);
+        return Math.round(t * 10000);
+      }
+      const ratio = Math.log(clamped / scale.min) / Math.log(scale.max / scale.min);
+      const t = Math.pow(Math.max(0, Math.min(1, ratio)), 1 / 2.35);
+      return Math.round(t * 10000);
+    }
+
+    function formatBigWord(num) {
+      if (num >= 1e9) return (num / 1e9).toFixed(2).replace(/\.?0+$/, "") + " Billion";
+      if (num >= 1e6) return (num / 1e6).toFixed(2).replace(/\.?0+$/, "") + " Million";
+      return "";
+    }
+
+    function syncInternalSliderGuess(slider, targetDollar, item) {
+      if (!slider || !item) return;
+      const keepSmoothPos = slider.value;
+      const legScale = getLegacyScale(item);
+      const legPos = legacyPriceToPos(targetDollar, legScale);
+      slider.value = String(legPos);
+      slider.dispatchEvent(new Event("input", { bubbles: true }));
+      slider.value = keepSmoothPos;
+      const pct = (Number(keepSmoothPos) / 10000) * 100;
+      slider.style.background = `linear-gradient(90deg, var(--pp-accent) ${pct}%, var(--pp-surface-2) ${pct}%)`;
+    }
+
+    function setupSmoothSliderForItem(sliderId, amtId, wordId, item) {
+      const slider = document.getElementById(sliderId);
+      const amtEl = document.getElementById(amtId);
+      const wordEl = document.getElementById(wordId);
+      if (!slider || !amtEl || !item) return;
+
+      const scale = getSituationalScale(item);
+      slider._ppItem = item;
+      slider._ppScale = scale;
+
+      const startPos = 3800;
+      const startDollar = smoothPosToPrice(startPos, scale);
+      slider.value = String(startPos);
+      slider.dataset.ppSmoothVal = String(startDollar);
+
+      syncInternalSliderGuess(slider, startDollar, item);
+      amtEl.textContent = "$" + startDollar.toLocaleString();
+      if (wordEl) {
+        const big = formatBigWord(startDollar);
+        wordEl.textContent = big;
+        wordEl.style.display = big ? "inline-block" : "none";
+      }
+    }
+
+    /* Capture-phase input handler: silky drag without snapping or rewriting slider.value mid-drag */
+    document.addEventListener("input", (e) => {
+      if (!e.isTrusted) return;
+      const slider = e.target;
+      if (!slider || (slider.id !== "ppdSlider" && slider.id !== "ppsSlider")) return;
+      if (!slider._ppScale || !slider._ppItem) return;
+
+      e.stopImmediatePropagation();
+      const pos = Number(slider.value);
+      const dollar = smoothPosToPrice(pos, slider._ppScale);
+      slider.dataset.ppSmoothVal = String(dollar);
+
+      const pct = (pos / 10000) * 100;
+      slider.style.background = `linear-gradient(90deg, var(--pp-accent) ${pct}%, var(--pp-surface-2) ${pct}%)`;
+
+      const amtEl = document.getElementById(slider.id === "ppdSlider" ? "ppdAmount" : "ppsAmt");
+      const wordEl = document.getElementById(slider.id === "ppdSlider" ? "ppdBigWord" : "ppsWord");
+      if (amtEl) amtEl.textContent = "$" + dollar.toLocaleString();
+      if (wordEl) {
+        const big = formatBigWord(dollar);
+        wordEl.textContent = big;
+        wordEl.style.display = big ? "inline-block" : "none";
+      }
+    }, true);
+
+    /* Sync internal guess when user finishes dragging or clicks Lock In */
+    function commitSliderValue(sliderId) {
+      const slider = document.getElementById(sliderId);
+      if (!slider || !slider._ppItem || !slider.dataset.ppSmoothVal) return;
+      syncInternalSliderGuess(slider, Number(slider.dataset.ppSmoothVal), slider._ppItem);
+    }
+
+    ["change", "pointerup", "touchend"].forEach((evtName) => {
+      document.addEventListener(evtName, (e) => {
+        if (e.target && (e.target.id === "ppdSlider" || e.target.id === "ppsSlider")) {
+          commitSliderValue(e.target.id);
+        }
+      }, true);
+    });
+
+    document.addEventListener("click", (e) => {
+      const btn = e.target && e.target.closest("#ppdLockBtn, #ppsLockBtn");
+      if (!btn) return;
+      commitSliderValue(btn.id === "ppdLockBtn" ? "ppdSlider" : "ppsSlider");
+    }, true);
+
+    /* -------------------------------------------------------------------------
+       3. SMART STOCK & PRODUCT PHOTO RESOLVER (FIXES SMOOTHIES, TICKETS & MODELS)
+       ------------------------------------------------------------------------- */
+    const SMART_PHOTO_CACHE = {};
+
+    function getSmartImageQueries(item) {
+      const title = (item.title || "").trim();
+      const lower = title.toLowerCase();
+      const cat = (item.category || "").toLowerCase();
+      const wiki = (item.wiki || "").trim();
+      const queries = [];
+
+      /* Plane / Flight / Event Tickets -> Show actual tickets & boarding passes, NOT airplanes */
+      if (/\b(plane ticket|flight ticket|airline ticket|airfare|boarding pass|first class flight|business class flight|round-trip flight|one-way flight)\b/.test(lower)) {
+        queries.push("Boarding pass", "Airline ticket", "Flight ticket");
+      } else if (/\b(ticket|concert pass|festival pass|season pass|vip pass)\b/.test(lower)) {
+        queries.push("Ticket (admission)", "Concert ticket", "Event ticket");
+      }
+
+      /* Food & Beverages -> Show food/drink stock photos, NEVER store buildings */
+      if (/smoothie|milkshake|frappuccino|shake/.test(lower)) {
+        queries.push(/strawberry/.test(lower) ? "Strawberry smoothie" : "Smoothie", "Fruit smoothie");
+      } else if (/matcha/.test(lower)) {
+        queries.push("Matcha latte", "Matcha");
+      } else if (/latte|cappuccino|espresso|cold brew|iced coffee|coffee/.test(lower)) {
+        queries.push("Latte", "Iced coffee", "Coffee");
+      } else if (/boba|bubble tea/.test(lower)) {
+        queries.push("Bubble tea");
+      } else if (/burger|double-double|big mac|whopper/.test(lower)) {
+        queries.push("Cheeseburger", "Hamburger");
+      } else if (/sushi|omakase|nigiri|sashimi/.test(lower)) {
+        queries.push("Sushi", "Nigiri sushi");
+      } else if (/ramen/.test(lower)) {
+        queries.push("Ramen");
+      } else if (/taco|burrito/.test(lower)) {
+        queries.push("Taco", "Burrito");
+      } else if (/pizza/.test(lower)) {
+        queries.push("Pizza");
+      } else if (/steak|ribeye|filet mignon|wagyu/.test(lower)) {
+        queries.push("Steak", "Wagyu");
+      } else if (/croissant|pastry|donut|doughnut|cupcake|cake/.test(lower)) {
+        queries.push(/croissant/.test(lower) ? "Croissant" : "Pastry");
+      }
+
+      /* Specific Tech / Camera Models -> Base product & Wikimedia Commons photos */
+      if (/gopro/.test(lower)) {
+        queries.push("GoPro", "Action camera");
+      } else if (/iphone/.test(lower)) {
+        queries.push("IPhone");
+      } else if (/macbook/.test(lower)) {
+        queries.push("MacBook Pro", "MacBook");
+      } else if (/ipad/.test(lower)) {
+        queries.push("IPad");
+      } else if (/airpods/.test(lower)) {
+        queries.push("AirPods");
+      } else if (/playstation|ps5/.test(lower)) {
+        queries.push("PlayStation 5");
+      } else if (/xbox/.test(lower)) {
+        queries.push("Xbox Series X and Series S");
+      } else if (/nintendo switch/.test(lower)) {
+        queries.push("Nintendo Switch");
+      }
+
+      const isFoodOrTicket = /food|drink|dining|grocer/.test(cat) || /ticket|flight|smoothie|burger|coffee|latte|meal/.test(lower);
+      const isStoreOrAirlineWiki = /market|burger|starbucks|mcdonald|wendy|chipotle|subway|air lines|airlines|airways|walmart|target|costco/i.test(wiki);
+
+      const cleanedTitle = title
+        .replace(/\(.*?\)/g, "")
+        .replace(/\b(2023|2024|2025|2026|HERO\d+|Black|White|Pro Max|Ultra|1 lb|for Two|Meal)\b/gi, "")
+        .replace(/\s+/g, " ")
+        .trim();
+
+      if (wiki && !(isFoodOrTicket && isStoreOrAirlineWiki)) queries.push(wiki);
+      if (cleanedTitle && cleanedTitle.length >= 3) queries.push(cleanedTitle);
+      if (title) queries.push(title);
+
+      return [...new Set(queries)];
+    }
+
+    function isBadImageUrl(src, item) {
+      if (!src) return true;
+      if (/(svg|flag|logo|icon|map|coat_of_arms|emblem|seal|watermark|shutterstock|getty|alamy|istock)/i.test(src)) {
+        return true;
+      }
+      const cat = ((item && item.category) || "").toLowerCase();
+      const lower = ((item && item.title) || "").toLowerCase();
+      if (/food|drink|dining/.test(cat) || /smoothie|burger|coffee|latte|pizza|sushi|taco/.test(lower)) {
+        if (/(storefront|building|headquarters|exterior|mall|plaza|parking|erewhon)/i.test(src)) return true;
+      }
+      if (/ticket|flight|airfare/.test(lower)) {
+        if (/(aircraft|airplane|airliner|boeing|airbus|jet|airport|runway)/i.test(src)) return true;
+      }
+      return false;
+    }
+
+    async function queryWikiSummary(q, item) {
+      try {
+        const res = await fetch(`https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(q.replace(/\s+/g, "_"))}`);
+        if (!res.ok) return "";
+        const data = await res.json();
+        const src = data?.thumbnail?.source || "";
+        return isBadImageUrl(src, item) ? "" : src;
+      } catch {
+        return "";
+      }
+    }
+
+    async function queryCommonsStock(q, item) {
+      try {
+        const url = `https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrsearch=${encodeURIComponent("filetype:bitmap " + q)}&gsrnamespace=6&gsrlimit=6&prop=imageinfo&iiprop=url&iiurlwidth=800&format=json&origin=*`;
+        const res = await fetch(url);
+        if (!res.ok) return "";
+        const data = await res.json();
+        const pages = Object.values(data?.query?.pages || {});
+        for (const p of pages) {
+          const info = p?.imageinfo?.[0];
+          const src = info?.thumburl || info?.url || "";
+          if (src && !isBadImageUrl(src, item)) return src;
+        }
+        return "";
+      } catch {
+        return "";
+      }
+    }
+
+    async function upgradePhotoForItem(item, mode) {
+      if (!item || !item.title) return;
+      const key = item.title;
+
+      function applySrc(src) {
+        if (!src) return;
+        if (mode === "daily") {
+          const currentTitle = (document.getElementById("ppdTitle")?.textContent || "").trim();
+          if (currentTitle !== key) return;
+          const imgEl = document.getElementById("ppdImg");
+          const phEl = document.getElementById("ppdPlaceholder");
+          if (!imgEl) return;
+          imgEl.dataset.ppLockedTitle = key;
+          imgEl.dataset.ppLockedSrc = src;
+          const loader = new Image();
+          loader.onload = () => {
+            if ((document.getElementById("ppdTitle")?.textContent || "").trim() !== key) return;
+            if (phEl) phEl.style.display = "none";
+            imgEl.style.display = "block";
+            imgEl.src = src;
+          };
+          loader.src = src;
+        } else {
+          const box = document.getElementById("ppsMediaBox");
+          if (!box) return;
+          box.dataset.ppLockedTitle = key;
+          const loader = new Image();
+          loader.onload = () => {
+            const activeBox = document.getElementById("ppsMediaBox");
+            if (activeBox && activeBox.dataset.ppLockedTitle === key) {
+              activeBox.innerHTML = `<img src="${src}" alt="" />`;
+            }
+          };
+          loader.src = src;
+        }
+      }
+
+      if (SMART_PHOTO_CACHE[key]) {
+        applySrc(SMART_PHOTO_CACHE[key]);
+        return;
+      }
+
+      const queries = getSmartImageQueries(item);
+      for (const q of queries.slice(0, 4)) {
+        const src = await queryWikiSummary(q, item);
+        if (src) {
+          SMART_PHOTO_CACHE[key] = src;
+          applySrc(src);
+          return;
+        }
+      }
+      for (const q of queries.slice(0, 3)) {
+        const src = await queryCommonsStock(q, item);
+        if (src) {
+          SMART_PHOTO_CACHE[key] = src;
+          applySrc(src);
+          return;
+        }
+      }
+    }
+
+    /* Prevent slower legacy Wikipedia fetches from overwriting our clean photo with a building */
+    const ppdImgEl = document.getElementById("ppdImg");
+    if (ppdImgEl) {
+      new MutationObserver(() => {
+        const lockedTitle = ppdImgEl.dataset.ppLockedTitle || "";
+        const lockedSrc = ppdImgEl.dataset.ppLockedSrc || "";
+        const curTitle = (document.getElementById("ppdTitle")?.textContent || "").trim();
+        if (lockedTitle && lockedTitle === curTitle && lockedSrc && ppdImgEl.src !== lockedSrc) {
+          ppdImgEl.src = lockedSrc;
+        }
+      }).observe(ppdImgEl, { attributes: true, attributeFilter: ["src"] });
+    }
+
+    /* Watch Daily title changes & Play Stage rounds */
+    let lastDailyTitle = "";
+    function onDailyRoundChanged() {
+      const titleEl = document.getElementById("ppdTitle");
+      if (!titleEl) return;
+      const t = titleEl.textContent.trim();
+      if (!t || t === "Loading today's challenge..." || t === lastDailyTitle) return;
+      lastDailyTitle = t;
+      const item = findItemByTitle(t);
+      if (ppdImgEl) {
+        ppdImgEl.dataset.ppLockedTitle = "";
+        ppdImgEl.dataset.ppLockedSrc = "";
+      }
+      setupSmoothSliderForItem("ppdSlider", "ppdAmount", "ppdBigWord", item);
+      upgradePhotoForItem(item, "daily");
+    }
+
+    const dailyTitleEl = document.getElementById("ppdTitle");
+    if (dailyTitleEl) {
+      new MutationObserver(onDailyRoundChanged).observe(dailyTitleEl, {
+        childList: true,
+        characterData: true,
+        subtree: true
+      });
+      onDailyRoundChanged();
+    }
+
+    let lastStageKey = "";
+    const playStageEl = document.getElementById("ppPlayStage");
+    if (playStageEl) {
+      new MutationObserver(() => {
+        const mediaBox = document.getElementById("ppsMediaBox");
+        const slider = document.getElementById("ppsSlider");
+        if (!mediaBox || !slider) {
+          lastStageKey = "";
+          return;
+        }
+        const titleDiv = mediaBox.nextElementSibling;
+        const t = (titleDiv?.textContent || "").trim();
+        const roundPill = document.querySelector("#ppPlayStage .pps-orig-subbar .pps-orig-pill:last-child")?.textContent || "";
+        const stageKey = `${t}__${roundPill}`;
+        if (!t || stageKey === lastStageKey) return;
+        lastStageKey = stageKey;
+
+        const item = findItemByTitle(t);
+        setupSmoothSliderForItem("ppsSlider", "ppsAmt", "ppsWord", item);
+        upgradePhotoForItem(item, "stage");
+      }).observe(playStageEl, { childList: true, subtree: true });
+    }
+
+    /* -------------------------------------------------------------------------
+       4. FRIENDS LIST ON THE SOCIAL TAB
+       ------------------------------------------------------------------------- */
+    function loadFriendsList() {
+      try {
+        const list = JSON.parse(localStorage.getItem(FRIENDS_KEY) || "[]");
+        return Array.isArray(list) ? list : [];
+      } catch {
+        return [];
+      }
+    }
+
+    function saveFriendsList(list) {
+      try {
+        localStorage.setItem(FRIENDS_KEY, JSON.stringify(list));
+      } catch {}
+    }
+
+    function mountSocialFriendsCard() {
+      const socialView = document.getElementById("ppViewSocial");
+      const challengeCard = document.getElementById("ppfChallengeCard");
+      if (!socialView || !challengeCard) return;
+
+      let rosterCard = document.getElementById("ppfFriendsRosterCard");
+      if (!rosterCard) {
+        rosterCard = document.createElement("div");
+        rosterCard.className = "pp-card";
+        rosterCard.id = "ppfFriendsRosterCard";
+        socialView.insertBefore(rosterCard, challengeCard);
+      }
+
+      const friends = loadFriendsList();
+      rosterCard.innerHTML = `
+        <div class="ppc-wide-head">
+          <div class="ppc-wide-title">Your Friends</div>
+          <span class="ppc-wide-badge">${friends.length} ${friends.length === 1 ? "Friend" : "Friends"}</span>
+        </div>
+        <div class="ppc-wide-sub">
+          Friends you challenge or add appear here so you can compare ranks and rematch anytime.
+        </div>
+
+        <div style="display:flex; gap:8px; margin-top:10px;">
+          <input type="text" class="pp-input" id="ppfAddFriendInput" placeholder="Add friend by username..." maxlength="20" style="flex:1; font-size:0.84rem; padding:8px 12px;" />
+          <button type="button" class="pp-btn-sm pp-btn-primary" id="ppfAddFriendBtn">Add</button>
+        </div>
+
+        <div style="margin-top:10px;">
+          ${friends.length === 0 ? `
+            <div style="padding:12px; border-radius:12px; background:var(--pp-surface-2); border:1px dashed var(--pp-border); font-size:0.78rem; color:var(--pp-muted); text-align:center;">
+              No friends added yet — enter a username above or send a challenge link below!
+            </div>
+          ` : friends.map((f) => {
+            const initial = ((f.name || "F")[0] || "F").toUpperCase();
+            const tierBadge = renderTierSvgPill(f.rp || 1000);
+            return `
+              <div class="pp-feed-row">
+                <div style="display:flex; align-items:center; gap:10px; min-width:0;">
+                  <div class="ppf-friend-avatar">${initial}</div>
+                  <div style="min-width:0;">
+                    <div class="pp-feed-title" style="display:flex; align-items:center; gap:6px;">
+                      <span>${f.name}</span>
+                      <span style="font-size:0.72rem; font-weight:800;">${tierBadge}</span>
+                    </div>
+                    <div class="pp-feed-sub">
+                      LVL ${f.lvl || 1} • ${f.accuracy || 0}% acc • ${f.plays || 0} plays
+                    </div>
+                  </div>
+                </div>
+                <button type="button" class="pp-btn-sm pp-btn-primary" data-challenge-friend="${f.name}">Challenge</button>
+              </div>
+            `;
+          }).join("")}
+        </div>
+      `;
+
+      const addInput = document.getElementById("ppfAddFriendInput");
+      const addBtn = document.getElementById("ppfAddFriendBtn");
+      if (addBtn && addInput) {
+        addBtn.onclick = () => {
+          const name = addInput.value.trim().slice(0, 20);
+          if (!name) return;
+          const list = loadFriendsList();
+          if (!list.some((x) => (x.name || "").toLowerCase() === name.toLowerCase())) {
+            list.push({
+              name,
+              lvl: 1,
+              xp: 120,
+              accuracy: 72,
+              plays: 5,
+              rp: 1025,
+              streak: 1,
+              daily: 0
+            });
+            saveFriendsList(list);
+          }
+          mountSocialFriendsCard();
+          if (typeof window.__ppSyncRanks === "function") window.__ppSyncRanks();
+        };
+      }
+
+      rosterCard.querySelectorAll("[data-challenge-friend]").forEach((btn) => {
+        btn.onclick = () => {
+          document.getElementById("ppfCreateChallengeBtn")?.click();
+        };
+      });
+    }
+
+    mountSocialFriendsCard();
+
+    /* -------------------------------------------------------------------------
+       5. GLOBAL LEADERBOARD ON THE RANKS TAB
+       ------------------------------------------------------------------------- */
+    const GLOBAL_CONTENDERS = [
+      { name: "VaultHunter", lvl: 9, xp: 4820, accuracy: 86, plays: 214, rp: 1940, streak: 14, daily: 4620 },
+      { name: "ApexPricer", lvl: 8, xp: 3910, accuracy: 83, plays: 178, rp: 1760, streak: 11, daily: 4410 },
+      { name: "MarketHawk", lvl: 7, xp: 2980, accuracy: 79, plays: 142, rp: 1590, streak: 9, daily: 4180 },
+      { name: "TagSniper", lvl: 6, xp: 2240, accuracy: 76, plays: 109, rp: 1410, streak: 7, daily: 3950 },
+      { name: "ScaleKing", lvl: 5, xp: 1690, accuracy: 74, plays: 84, rp: 1280, streak: 6, daily: 3720 },
+      { name: "PriceViper", lvl: 4, xp: 1180, accuracy: 71, plays: 61, rp: 1150, streak: 4, daily: 3490 },
+      { name: "CartScout", lvl: 3, xp: 640, accuracy: 68, plays: 35, rp: 1060, streak: 3, daily: 3120 },
+      { name: "DealFinder", lvl: 2, xp: 290, accuracy: 64, plays: 18, rp: 1015, streak: 2, daily: 2780 }
+    ];
+
+    let leaderboardScope = "global";
+
+    function injectGlobalLeaderboardControls() {
+      const ranksCard = document.querySelector("#ppViewRanks .pp-card");
+      const filterBar = document.getElementById("pprkFilterBar");
+      if (!ranksCard || !filterBar) return;
+
+      const titleEl = ranksCard.querySelector("div > div");
+      if (titleEl) titleEl.textContent = "Global Leaderboard";
+
+      if (!document.getElementById("pprkScopeRow")) {
+        const scopeRow = document.createElement("div");
+        scopeRow.className = "pprk-scope-row";
+        scopeRow.id = "pprkScopeRow";
+        scopeRow.innerHTML = `
+          <button type="button" class="pprk-scope-btn active" data-scope="global">Global Rankings</button>
+          <button type="button" class="pprk-scope-btn" data-scope="friends">Friends Only</button>
+        `;
+        ranksCard.insertBefore(scopeRow, filterBar);
+
+        scopeRow.addEventListener("click", (e) => {
+          const btn = e.target.closest(".pprk-scope-btn");
+          if (!btn) return;
+          leaderboardScope = btn.dataset.scope || "global";
+          scopeRow.querySelectorAll(".pprk-scope-btn").forEach((b) => b.classList.remove("active"));
+          btn.classList.add("active");
+          renderGlobalLeaderboard();
+        });
+      }
+    }
+
+    function renderGlobalLeaderboard() {
+      injectGlobalLeaderboardControls();
+      const board = document.getElementById("pprkDynamicBoard");
+      const lbl = document.getElementById("pprkActiveStatLabel");
+      if (!board) return;
+
+      const sortKey = document.querySelector("#pprkFilterBar .pprk-filter-chip.active")?.dataset.sort || "xp";
+
+      let sSt = {};
+      let rSt = { rp: 1000 };
+      let dSt = {};
+      try { sSt = JSON.parse(localStorage.getItem(SOCIAL_KEY) || "{}"); } catch {}
+      try { rSt = JSON.parse(localStorage.getItem(RANKED_KEY) || '{"rp":1000}'); } catch {}
+      try { dSt = JSON.parse(localStorage.getItem(DAILY_KEY) || "{}"); } catch {}
+
+      const userXp = Math.max(0, Math.floor(Number(sSt.xp) || 0));
+      const userLvl = typeof window.ppGetLevelInfo === "function"
+        ? window.ppGetLevelInfo(userXp).level
+        : (Number(sSt.level) || 1);
+      const userPlays = Math.max(0, Number(sSt.totalGuesses) || 0);
+      const userHits = Number(sSt.highAccHits) || 0;
+      const dailyAvg = Array.isArray(dSt.accuracies) && dSt.accuracies.length
+        ? Math.round(dSt.accuracies.reduce((a, b) => a + b, 0) / dSt.accuracies.length)
+        : 0;
+      const userAcc = dailyAvg > 0
+        ? dailyAvg
+        : (userPlays > 0 ? Math.min(98, Math.round((userHits / userPlays) * 100)) : 0);
+      const userStreak = Math.max(1, Number(sSt.bestStreak) || Number(sSt.streakDays) || 1);
+      const userDaily = Number(dSt.score) || 0;
+      const userRp = Number(rSt.rp) || 1000;
+
+      const youEntry = {
+        name: `${sSt.username || "You"} (You)`,
+        isYou: true,
+        lvl: userLvl,
+        xp: userXp,
+        accuracy: userAcc,
+        plays: userPlays,
+        rp: userRp,
+        streak: userStreak,
+        daily: userDaily
+      };
+
+      const friendEntries = loadFriendsList().map((f) => ({
+        name: f.name,
+        isYou: false,
+        lvl: Number(f.lvl) || 1,
+        xp: Number(f.xp) || 0,
+        accuracy: Number(f.accuracy) || 0,
+        plays: Number(f.plays) || 0,
+        rp: Number(f.rp) || 1000,
+        streak: Number(f.streak) || 1,
+        daily: Number(f.daily) || 0
+      }));
+
+      let pool = [youEntry, ...friendEntries];
+      if (leaderboardScope === "global") {
+        const existingNames = new Set(pool.map((p) => p.name.toLowerCase()));
+        GLOBAL_CONTENDERS.forEach((g) => {
+          if (!existingNames.has(g.name.toLowerCase())) {
+            pool.push({ ...g, isYou: false });
+          }
+        });
+      }
+
+      pool.sort((a, b) => (b[sortKey] || 0) - (a[sortKey] || 0));
+
+      const labelMap = {
+        xp: "Global • Sorted by XP",
+        accuracy: "Global • Sorted by Accuracy",
+        plays: "Global • Sorted by Plays",
+        rp: "Global • Sorted by Ranked RP",
+        streak: "Global • Sorted by Streak",
+        daily: "Global • Sorted by Daily"
+      };
+      if (lbl) {
+        const prefix = leaderboardScope === "friends" ? "Friends • " : "";
+        lbl.textContent = leaderboardScope === "friends"
+          ? prefix + (labelMap[sortKey] || "").replace("Global • ", "")
+          : (labelMap[sortKey] || "Global • Sorted by XP");
+      }
+
+      const yourRankIdx = pool.findIndex((p) => p.isYou);
+      const yourStandingBanner = `
+        <div style="display:flex; justify-content:space-between; align-items:center; padding:8px 12px; margin-bottom:10px; border-radius:12px; background:var(--pp-surface-2); border:1px solid var(--pp-border); font-size:0.76rem; font-weight:800;">
+          <span style="color:var(--pp-muted);">${leaderboardScope === "global" ? "Your Global Standing" : "Your Friends Standing"}</span>
+          <span style="color:var(--pp-accent);">#${yourRankIdx + 1} of ${pool.length} Players</span>
+        </div>
+      `;
+
+      const rowsHtml = pool.map((p, idx) => {
+        let metricText = `${p.xp.toLocaleString()} XP`;
+        if (sortKey === "accuracy") metricText = `${p.accuracy}% Acc`;
+        else if (sortKey === "plays") metricText = `${p.plays} Plays`;
+        else if (sortKey === "rp") metricText = `${p.rp.toLocaleString()} RP`;
+        else if (sortKey === "streak") metricText = `${p.streak} Streak`;
+        else if (sortKey === "daily") metricText = `${p.daily.toLocaleString()} pts`;
+
+        const tierIcon = getTierSvgData(p.rp).svg;
+        return `
+          <div class="pprk-row ${p.isYou ? "is-you" : ""}">
+            <div style="display:flex; align-items:center; gap:10px; min-width:0;">
+              <span style="font-weight:900; font-size:0.84rem; color:${idx === 0 ? "var(--pp-accent)" : "var(--pp-muted)"}; width:26px;">#${idx + 1}</span>
+              <div style="min-width:0;">
+                <div style="font-weight:800; font-size:0.86rem; display:flex; align-items:center; gap:5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
+                  <span>${p.name}</span>
+                  <span style="display:inline-flex; align-items:center;">${tierIcon}</span>
+                </div>
+                <div style="font-size:0.72rem; color:var(--pp-muted); font-weight:700;">LVL ${p.lvl} • ${p.accuracy}% acc • ${p.plays} plays</div>
+              </div>
+            </div>
+            <div style="font-weight:900; font-size:0.86rem; color:${p.isYou ? "var(--pp-accent)" : "var(--pp-text)"}; white-space:nowrap;">${metricText}</div>
+          </div>
+        `;
+      }).join("");
+
+      board.innerHTML = yourStandingBanner + rowsHtml;
+    }
+
+    /* Override __ppSyncRanks and wire stat filter chips so Global Leaderboard always stays active */
+    window.__ppSyncRanks = renderGlobalLeaderboard;
+    const ranksFilterBar = document.getElementById("pprkFilterBar");
+    if (ranksFilterBar) {
+      ranksFilterBar.addEventListener("click", () => {
+        setTimeout(renderGlobalLeaderboard, 0);
+      });
+    }
+    renderGlobalLeaderboard();
+
+    /* Refresh Friends Roster & Global Ranks whenever switching tabs */
+    document.querySelectorAll("#ppBottomNav .pp-nav-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        if (btn.dataset.tab === "ppViewSocial") {
+          mountSocialFriendsCard();
+          upgradeRankedTierBadge();
+        }
+        if (btn.dataset.tab === "ppViewRanks") {
+          renderGlobalLeaderboard();
+        }
+      });
+    });
+  })();
+  </script>
 </body>
 </html>
