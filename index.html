@@ -2287,19 +2287,21 @@
       setTimeout(() => { lbl.textContent = "Copy link"; }, 1800);
     };
   })();
-  </script> 
+  </script>
   <!-- =========================================================================
        PRICEPOINT ADD-ON UPGRADE BLOCK (PASTE RIGHT BEFORE </body>)
        ========================================================================= -->
   <style>
     #ppBottomNav {
       position: fixed !important;
+      top: auto !important;
       left: 0 !important;
       right: 0 !important;
       bottom: 0 !important;
       width: 100% !important;
-      z-index: 2147483647 !important;
-      pointer-events: auto !important;
+      height: auto !important;
+      z-index: 99999 !important;
+      pointer-events: none !important;
     }
     #ppBottomNav .pp-nav-inner {
       display: grid !important;
@@ -2307,16 +2309,18 @@
       width: 100% !important;
       max-width: 100% !important;
       pointer-events: auto !important;
+      position: relative !important;
+      z-index: 10 !important;
     }
     #ppBottomNav .pp-nav-btn {
       width: 100% !important;
       min-width: 0 !important;
-      min-height: 54px !important;
+      min-height: 52px !important;
       pointer-events: auto !important;
       touch-action: manipulation !important;
       cursor: pointer !important;
       position: relative !important;
-      z-index: 5 !important;
+      z-index: 11 !important;
       -webkit-tap-highlight-color: transparent;
     }
     #ppBottomNav .pp-nav-btn * {
@@ -2324,11 +2328,6 @@
     }
     #toastBanner {
       pointer-events: none !important;
-    }
-    #ppLevelUpOverlay:not(.open),
-    #ppshBackdrop:not(.open) {
-      pointer-events: none !important;
-      display: none !important;
     }
     .pp-view {
       display: none !important;
@@ -2396,7 +2395,7 @@
     const FRIENDS_KEY = "pp_friend_scores_v1";
 
     /* -------------------------------------------------------------------------
-       0. GUARANTEED 5-TAB NAVIGATION SWITCHER (TOUCH + CLICK + HIT-ZONE SAFE)
+       0. GUARANTEED 5-TAB NAVIGATION SWITCHER (DIRECT BUTTON BINDING)
        ------------------------------------------------------------------------- */
     const TAB_ORDER = ["ppViewHome", "ppViewPlay", "ppViewSocial", "ppViewRanks", "ppViewProfile"];
 
@@ -2430,59 +2429,31 @@
       }
     }
 
-    function resolveTabFromEvent(e) {
-      const nav = document.getElementById("ppBottomNav");
-      if (!nav) return "";
-      const btn = e.target && e.target.closest ? e.target.closest("#ppBottomNav .pp-nav-btn") : null;
-      if (btn) {
-        if (btn.dataset && btn.dataset.tab) return btn.dataset.tab;
-        const navBtns = Array.from(nav.querySelectorAll(".pp-nav-btn"));
-        const idx = navBtns.indexOf(btn);
-        if (idx >= 0) return TAB_ORDER[idx];
-      }
+    const navButtons = Array.from(document.querySelectorAll("#ppBottomNav .pp-nav-btn"));
+    navButtons.forEach((btn, idx) => {
+      const targetTab = btn.dataset.tab || TAB_ORDER[idx];
+      if (!targetTab) return;
+      btn.dataset.tab = targetTab;
 
-      const touch = (e.changedTouches && e.changedTouches[0]) || (e.touches && e.touches[0]) || e;
-      const x = Number(touch && touch.clientX);
-      const y = Number(touch && touch.clientY);
-      if (!Number.isFinite(x) || !Number.isFinite(y)) return "";
-
-      const rect = nav.getBoundingClientRect();
-      if (y >= rect.top - 6 && y <= rect.bottom + 6 && x >= rect.left && x <= rect.right && rect.width > 0) {
-        const slot = Math.min(4, Math.max(0, Math.floor(((x - rect.left) / rect.width) * 5)));
-        return TAB_ORDER[slot];
-      }
-      return "";
-    }
-
-    let lastNavSwitchTs = 0;
-    function handleNavInteraction(e) {
-      const targetTab = resolveTabFromEvent(e);
-      if (targetTab) {
+      let lastTap = 0;
+      const onSelectTab = (e) => {
         const now = Date.now();
-        if (now - lastNavSwitchTs < 120) return;
-        lastNavSwitchTs = now;
-        e.preventDefault();
+        if (now - lastTap < 150) return;
+        lastTap = now;
         e.stopPropagation();
         forceActivateTab(targetTab);
-        return;
-      }
+      };
 
-      if (e.type === "click" && e.target && e.target.closest) {
-        if (e.target.closest("#pphJumpFriendsBtn")) {
-          forceActivateTab("ppViewSocial");
-        } else if (e.target.closest("#pphJumpPlayBtn")) {
-          forceActivateTab("ppViewPlay");
-        } else if (e.target.closest("#pp1OpenDailyFromPlay")) {
-          forceActivateTab("ppViewHome");
-        }
-      }
-    }
+      btn.addEventListener("touchend", onSelectTab, { passive: true });
+      btn.addEventListener("click", onSelectTab, true);
+    });
 
-    document.addEventListener("touchend", handleNavInteraction, { capture: true, passive: false });
-    document.addEventListener("click", handleNavInteraction, true);
+    document.getElementById("pphJumpFriendsBtn")?.addEventListener("click", () => forceActivateTab("ppViewSocial"));
+    document.getElementById("pphJumpPlayBtn")?.addEventListener("click", () => forceActivateTab("ppViewPlay"));
+    document.getElementById("pp1OpenDailyFromPlay")?.addEventListener("click", () => forceActivateTab("ppViewHome"));
 
     /* -------------------------------------------------------------------------
-       1. CUSTOM SVG RANK EMBLEMS & TROPHY ICON (REPLACES EMOJIS)
+       1. CUSTOM SVG RANK EMBLEMS & TROPHY ICON (LOOP-SAFE)
        ------------------------------------------------------------------------- */
     function getTierSvgData(rp) {
       const score = Number(rp) || 1000;
@@ -2546,18 +2517,17 @@
         const rSt = JSON.parse(localStorage.getItem(RANKED_KEY) || "null");
         if (rSt && typeof rSt.rp === "number") rp = rSt.rp;
       } catch {}
-      const html = renderTierSvgPill(rp);
-      if (badge.innerHTML !== html) {
-        badge.innerHTML = html;
+      if (badge.dataset.ppTierRp === String(rp) && badge.querySelector(".pp-tier-icon-wrap")) {
+        return;
       }
+      badge.dataset.ppTierRp = String(rp);
+      badge.innerHTML = renderTierSvgPill(rp);
     }
     upgradeRankedTierBadge();
     const tierBadgeEl = document.getElementById("pprTierBadge");
     if (tierBadgeEl) {
       new MutationObserver(() => upgradeRankedTierBadge()).observe(tierBadgeEl, {
-        childList: true,
-        characterData: true,
-        subtree: true
+        childList: true
       });
     }
 
@@ -2864,6 +2834,7 @@
           if (!imgEl) return;
           imgEl.dataset.ppLockedTitle = key;
           imgEl.dataset.ppLockedSrc = src;
+          imgEl.dataset.ppFixCount = "0";
           const loader = new Image();
           loader.onload = () => {
             if ((document.getElementById("ppdTitle")?.textContent || "").trim() !== key) return;
@@ -2914,10 +2885,13 @@
     const ppdImgEl = document.getElementById("ppdImg");
     if (ppdImgEl) {
       new MutationObserver(() => {
+        const fixes = Number(ppdImgEl.dataset.ppFixCount || "0");
+        if (fixes >= 2) return;
         const lockedTitle = ppdImgEl.dataset.ppLockedTitle || "";
         const lockedSrc = ppdImgEl.dataset.ppLockedSrc || "";
         const curTitle = (document.getElementById("ppdTitle")?.textContent || "").trim();
         if (lockedTitle && lockedTitle === curTitle && lockedSrc && ppdImgEl.src !== lockedSrc) {
+          ppdImgEl.dataset.ppFixCount = String(fixes + 1);
           ppdImgEl.src = lockedSrc;
         }
       }).observe(ppdImgEl, { attributes: true, attributeFilter: ["src"] });
@@ -2934,6 +2908,7 @@
       if (ppdImgEl) {
         ppdImgEl.dataset.ppLockedTitle = "";
         ppdImgEl.dataset.ppLockedSrc = "";
+        ppdImgEl.dataset.ppFixCount = "0";
       }
       setupSmoothSliderForItem("ppdSlider", "ppdAmount", "ppdBigWord", item);
       upgradePhotoForItem(item, "daily");
