@@ -2287,22 +2287,48 @@
       setTimeout(() => { lbl.textContent = "Copy link"; }, 1800);
     };
   })();
-  </script>
-<!-- =========================================================================
+  </script> 
+  <!-- =========================================================================
        PRICEPOINT ADD-ON UPGRADE BLOCK (PASTE RIGHT BEFORE </body>)
        ========================================================================= -->
   <style>
     #ppBottomNav {
-      z-index: 99999 !important;
+      position: fixed !important;
+      left: 0 !important;
+      right: 0 !important;
+      bottom: 0 !important;
+      width: 100% !important;
+      z-index: 2147483647 !important;
       pointer-events: auto !important;
     }
-    #ppBottomNav .pp-nav-inner,
+    #ppBottomNav .pp-nav-inner {
+      display: grid !important;
+      grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+      width: 100% !important;
+      max-width: 100% !important;
+      pointer-events: auto !important;
+    }
     #ppBottomNav .pp-nav-btn {
+      width: 100% !important;
+      min-width: 0 !important;
+      min-height: 54px !important;
       pointer-events: auto !important;
       touch-action: manipulation !important;
       cursor: pointer !important;
-      position: relative;
-      z-index: 2;
+      position: relative !important;
+      z-index: 5 !important;
+      -webkit-tap-highlight-color: transparent;
+    }
+    #ppBottomNav .pp-nav-btn * {
+      pointer-events: none !important;
+    }
+    #toastBanner {
+      pointer-events: none !important;
+    }
+    #ppLevelUpOverlay:not(.open),
+    #ppshBackdrop:not(.open) {
+      pointer-events: none !important;
+      display: none !important;
     }
     .pp-view {
       display: none !important;
@@ -2370,7 +2396,7 @@
     const FRIENDS_KEY = "pp_friend_scores_v1";
 
     /* -------------------------------------------------------------------------
-       0. GUARANTEED 5-TAB NAVIGATION SWITCHER (iOS SAFARI TOUCH + CLICK SAFE)
+       0. GUARANTEED 5-TAB NAVIGATION SWITCHER (TOUCH + CLICK + HIT-ZONE SAFE)
        ------------------------------------------------------------------------- */
     const TAB_ORDER = ["ppViewHome", "ppViewPlay", "ppViewSocial", "ppViewRanks", "ppViewProfile"];
 
@@ -2404,29 +2430,56 @@
       }
     }
 
-    function resolveTabFromButton(btn) {
-      if (!btn) return "";
-      if (btn.dataset && btn.dataset.tab) return btn.dataset.tab;
-      const navBtns = Array.from(document.querySelectorAll("#ppBottomNav .pp-nav-btn"));
-      const idx = navBtns.indexOf(btn);
-      return idx >= 0 ? TAB_ORDER[idx] : "";
+    function resolveTabFromEvent(e) {
+      const nav = document.getElementById("ppBottomNav");
+      if (!nav) return "";
+      const btn = e.target && e.target.closest ? e.target.closest("#ppBottomNav .pp-nav-btn") : null;
+      if (btn) {
+        if (btn.dataset && btn.dataset.tab) return btn.dataset.tab;
+        const navBtns = Array.from(nav.querySelectorAll(".pp-nav-btn"));
+        const idx = navBtns.indexOf(btn);
+        if (idx >= 0) return TAB_ORDER[idx];
+      }
+
+      const touch = (e.changedTouches && e.changedTouches[0]) || (e.touches && e.touches[0]) || e;
+      const x = Number(touch && touch.clientX);
+      const y = Number(touch && touch.clientY);
+      if (!Number.isFinite(x) || !Number.isFinite(y)) return "";
+
+      const rect = nav.getBoundingClientRect();
+      if (y >= rect.top - 6 && y <= rect.bottom + 6 && x >= rect.left && x <= rect.right && rect.width > 0) {
+        const slot = Math.min(4, Math.max(0, Math.floor(((x - rect.left) / rect.width) * 5)));
+        return TAB_ORDER[slot];
+      }
+      return "";
     }
 
-    document.addEventListener("click", (e) => {
-      const navBtn = e.target && e.target.closest("#ppBottomNav .pp-nav-btn");
-      if (navBtn) {
-        const targetTab = resolveTabFromButton(navBtn);
-        if (targetTab) forceActivateTab(targetTab);
+    let lastNavSwitchTs = 0;
+    function handleNavInteraction(e) {
+      const targetTab = resolveTabFromEvent(e);
+      if (targetTab) {
+        const now = Date.now();
+        if (now - lastNavSwitchTs < 120) return;
+        lastNavSwitchTs = now;
+        e.preventDefault();
+        e.stopPropagation();
+        forceActivateTab(targetTab);
         return;
       }
-      if (e.target && e.target.closest("#pphJumpFriendsBtn")) {
-        forceActivateTab("ppViewSocial");
-      } else if (e.target && e.target.closest("#pphJumpPlayBtn")) {
-        forceActivateTab("ppViewPlay");
-      } else if (e.target && e.target.closest("#pp1OpenDailyFromPlay")) {
-        forceActivateTab("ppViewHome");
+
+      if (e.type === "click" && e.target && e.target.closest) {
+        if (e.target.closest("#pphJumpFriendsBtn")) {
+          forceActivateTab("ppViewSocial");
+        } else if (e.target.closest("#pphJumpPlayBtn")) {
+          forceActivateTab("ppViewPlay");
+        } else if (e.target.closest("#pp1OpenDailyFromPlay")) {
+          forceActivateTab("ppViewHome");
+        }
       }
-    }, true);
+    }
+
+    document.addEventListener("touchend", handleNavInteraction, { capture: true, passive: false });
+    document.addEventListener("click", handleNavInteraction, true);
 
     /* -------------------------------------------------------------------------
        1. CUSTOM SVG RANK EMBLEMS & TROPHY ICON (REPLACES EMOJIS)
