@@ -1,1156 +1,30 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="pp-dark">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" id="ppThemeColorMeta" content="#090d16" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <title>PricePoint — Ranked &amp; Daily Value Guessing</title>
-  <link rel="stylesheet" href="styles.css?v=3" />
-  <style id="ppUnifiedStyles">
-    /* =========================================================================
-       1. THEME VARIABLES & COSMETIC PALETTES
-       ========================================================================= */
-    :root {
-      --pp-bg: #f8fafc;
-      --pp-surface: #ffffff;
-      --pp-surface-2: #f1f5f9;
-      --pp-border: #e2e8f0;
-      --pp-text: #0f172a;
-      --pp-muted: #64748b;
-      --pp-accent: #2563eb;
-      --pp-accent-2: #7c3aed;
-      --pp-accent-glow: rgba(37, 99, 235, 0.22);
-      --pp-green: #10b981;
-      --pp-yellow: #eab308;
-      --pp-red: #ef4444;
-      --pp-amber: #f59e0b;
-      --pp-radius: 20px;
-      --pp-shadow: 0 8px 28px rgba(15, 23, 42, 0.06);
-    }
-
-    body.pp-dark {
-      --pp-bg: #090d16;
-      --pp-surface: #111827;
-      --pp-surface-2: #1e293b;
-      --pp-border: #263244;
-      --pp-text: #f8fafc;
-      --pp-muted: #94a3b8;
-      --pp-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
-    }
-
-    body.pp-theme-emerald {
-      --pp-accent: #10b981;
-      --pp-accent-2: #0d9488;
-      --pp-accent-glow: rgba(16, 185, 129, 0.25);
-    }
-    body.pp-theme-sunset {
-      --pp-accent: #f43f5e;
-      --pp-accent-2: #ea580c;
-      --pp-accent-glow: rgba(244, 63, 94, 0.25);
-    }
-    body.pp-theme-gold {
-      --pp-accent: #f59e0b;
-      --pp-accent-2: #d97706;
-      --pp-accent-glow: rgba(245, 158, 11, 0.28);
-    }
-    body.pp-theme-neon {
-      --pp-accent: #c084fc;
-      --pp-accent-2: #e879f9;
-      --pp-accent-glow: rgba(192, 132, 252, 0.28);
-    }
-
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
-    }
-
-    body {
-      background: var(--pp-bg);
-      color: var(--pp-text);
-      min-height: 100vh;
-      padding-bottom: calc(84px + env(safe-area-inset-bottom, 0px));
-      transition: background 0.25s ease, color 0.25s ease;
-      -webkit-tap-highlight-color: transparent;
-    }
-
-    /* =========================================================================
-       2. TOP BAR & BOTTOM 5-TAB NAVIGATION
-       ========================================================================= */
-    #ppTopBar {
-      position: sticky;
-      top: 0;
-      z-index: 900;
-      background: var(--pp-surface);
-      border-bottom: 1px solid var(--pp-border);
-      backdrop-filter: blur(14px);
-    }
-    .pp-topbar-inner {
-      max-width: 760px;
-      margin: 0 auto;
-      padding: 10px 16px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-    }
-    .pp-brand {
-      display: flex;
-      align-items: center;
-      gap: 9px;
-      font-weight: 900;
-      font-size: 1.15rem;
-      letter-spacing: -0.02em;
-      color: var(--pp-text);
-    }
-    .pp-brand-mark {
-      width: 30px;
-      height: 30px;
-      border-radius: 9px;
-      background: linear-gradient(135deg, var(--pp-accent), var(--pp-accent-2));
-      color: #ffffff;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      box-shadow: 0 4px 12px var(--pp-accent-glow);
-    }
-    .pp-top-pills {
-      display: flex;
-      align-items: center;
-      gap: 7px;
-    }
-    .pp-stat-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      padding: 6px 10px;
-      border-radius: 999px;
-      background: var(--pp-surface-2);
-      border: 1px solid var(--pp-border);
-      color: var(--pp-text);
-      font-size: 0.76rem;
-      font-weight: 800;
-      white-space: nowrap;
-      cursor: pointer;
-    }
-
-    #ppSocialShell {
-      max-width: 760px;
-      margin: 0 auto;
-      padding: 14px 14px 28px;
-    }
-    .pp-view {
-      display: none;
-      animation: ppFadeIn 0.2s ease;
-    }
-    .pp-view.active {
-      display: block;
-    }
-    @keyframes ppFadeIn {
-      from { opacity: 0; transform: translateY(6px); }
-      to { opacity: 1; transform: translateY(0); }
-    }
-
-    #ppBottomNav {
-      position: fixed;
-      bottom: 0;
-      left: 0;
-      right: 0;
-      z-index: 950;
-      background: var(--pp-surface);
-      border-top: 1px solid var(--pp-border);
-      padding-bottom: env(safe-area-inset-bottom, 0px);
-    }
-    .pp-nav-inner {
-      max-width: 760px;
-      margin: 0 auto;
-      display: grid;
-      grid-template-columns: repeat(5, 1fr);
-      height: 62px;
-    }
-    .pp-nav-btn {
-      background: none;
-      border: none;
-      color: var(--pp-muted);
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 4px;
-      font-size: 0.68rem;
-      font-weight: 800;
-      cursor: pointer;
-      padding: 4px 2px;
-      transition: color 0.15s ease;
-    }
-    .pp-nav-btn.active {
-      color: var(--pp-accent);
-    }
-    .pp-nav-btn.active svg {
-      transform: translateY(-1px);
-    }
-
-    /* =========================================================================
-       3. SHARED CARDS, BUTTONS & INPUTS
-       ========================================================================= */
-    .pp-card {
-      background: var(--pp-surface);
-      border: 1.5px solid var(--pp-border);
-      border-radius: var(--pp-radius);
-      padding: 16px;
-      box-shadow: var(--pp-shadow);
-      margin-bottom: 14px;
-    }
-    .pp-btn-sm {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
-      padding: 8px 13px;
-      border-radius: 12px;
-      border: 1.5px solid var(--pp-border);
-      background: var(--pp-surface-2);
-      color: var(--pp-text);
-      font-size: 0.8rem;
-      font-weight: 800;
-      white-space: nowrap;
-      cursor: pointer;
-      transition: transform 0.12s ease, opacity 0.15s ease;
-    }
-    .pp-btn-sm:active {
-      transform: scale(0.97);
-    }
-    .pp-btn-primary {
-      background: linear-gradient(135deg, var(--pp-accent), var(--pp-accent-2));
-      border-color: transparent;
-      color: #ffffff;
-    }
-    .pp-input {
-      width: 100%;
-      padding: 10px 12px;
-      border-radius: 12px;
-      border: 1.5px solid var(--pp-border);
-      background: var(--pp-surface-2);
-      color: var(--pp-text);
-      font-size: 0.85rem;
-      font-weight: 600;
-      outline: none;
-    }
-    .pp-input:focus {
-      border-color: var(--pp-accent);
-    }
-
-    /* =========================================================================
-       4. HOME DAILY CHALLENGE CARD & TACTILE PRICE SLIDER
-       ========================================================================= */
-    .ppd-card {
-      background: var(--pp-surface);
-      border: 1.5px solid var(--pp-border);
-      border-radius: 22px;
-      overflow: hidden;
-      box-shadow: var(--pp-shadow);
-      margin-bottom: 12px;
-    }
-    .ppd-banner {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      padding: 11px 15px;
-      background: linear-gradient(135deg, var(--pp-accent), var(--pp-accent-2));
-      color: #ffffff;
-      font-size: 0.74rem;
-      font-weight: 800;
-      letter-spacing: 0.03em;
-    }
-    .ppd-media {
-      height: 195px;
-      background: var(--pp-surface-2);
-      position: relative;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      overflow: hidden;
-    }
-    .ppd-media img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      display: none;
-    }
-    .ppd-placeholder {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 6px;
-      color: var(--pp-muted);
-      font-size: 0.78rem;
-      font-weight: 700;
-    }
-    .ppd-pill-left,
-    .ppd-pill-right {
-      position: absolute;
-      top: 12px;
-      background: rgba(15, 23, 42, 0.76);
-      backdrop-filter: blur(8px);
-      color: #ffffff;
-      font-size: 0.72rem;
-      font-weight: 800;
-      padding: 5px 11px;
-      border-radius: 999px;
-      font-variant-numeric: tabular-nums;
-    }
-    .ppd-pill-left { left: 12px; }
-    .ppd-pill-right { right: 12px; }
-
-    .ppd-body {
-      padding: 16px 16px 18px;
-    }
-    .ppd-title {
-      font-size: 1.16rem;
-      font-weight: 900;
-      color: var(--pp-text);
-      line-height: 1.25;
-      text-align: center;
-    }
-    .ppd-sub {
-      font-size: 0.78rem;
-      color: var(--pp-muted);
-      margin-top: 4px;
-      text-align: center;
-    }
-    .ppd-price-display {
-      text-align: center;
-      margin: 14px 0 12px;
-      min-height: 52px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-    }
-    .ppd-amount {
-      font-size: 2.1rem;
-      font-weight: 900;
-      letter-spacing: -0.03em;
-      color: var(--pp-text);
-      font-variant-numeric: tabular-nums;
-      line-height: 1.1;
-    }
-    .ppd-big-word {
-      display: none;
-      margin-top: 5px;
-      font-size: 0.8rem;
-      font-weight: 800;
-      color: var(--pp-accent);
-      background: var(--pp-accent-glow);
-      padding: 3px 10px;
-      border-radius: 999px;
-    }
-
-    /* Thick tactile range slider used across Daily, Solo, Custom, and Ranked */
-    .pp-slider-wrap {
-      padding: 4px 2px 14px;
-    }
-    input[type="range"].pp-range {
-      -webkit-appearance: none;
-      appearance: none;
-      width: 100%;
-      height: 10px;
-      border-radius: 999px;
-      background: var(--pp-surface-2);
-      outline: none;
-      cursor: pointer;
-      touch-action: pan-y;
-    }
-    input[type="range"].pp-range::-webkit-slider-thumb {
-      -webkit-appearance: none;
-      appearance: none;
-      width: 28px;
-      height: 28px;
-      border-radius: 50%;
-      background: #ffffff;
-      border: 3.5px solid var(--pp-accent);
-      box-shadow: 0 3px 12px rgba(15, 23, 42, 0.25);
-    }
-    input[type="range"].pp-range::-moz-range-thumb {
-      width: 28px;
-      height: 28px;
-      border-radius: 50%;
-      background: #ffffff;
-      border: 3.5px solid var(--pp-accent);
-      box-shadow: 0 3px 12px rgba(15, 23, 42, 0.25);
-    }
-    .pp-ticks {
-      display: flex;
-      justify-content: space-between;
-      font-size: 0.72rem;
-      font-weight: 800;
-      color: var(--pp-muted);
-      margin-top: 8px;
-    }
-
-    .pp-primary-cta {
-      width: 100%;
-      padding: 13px 16px;
-      border-radius: 15px;
-      border: none;
-      background: linear-gradient(135deg, var(--pp-accent), var(--pp-accent-2));
-      color: #ffffff;
-      font-size: 0.94rem;
-      font-weight: 900;
-      cursor: pointer;
-      transition: transform 0.12s ease;
-    }
-    .pp-primary-cta:active {
-      transform: scale(0.98);
-    }
-    .pp-secondary-cta {
-      width: 100%;
-      padding: 12px 14px;
-      border-radius: 14px;
-      border: 1.5px solid var(--pp-border);
-      background: var(--pp-surface-2);
-      color: var(--pp-text);
-      font-size: 0.86rem;
-      font-weight: 800;
-      cursor: pointer;
-      margin-top: 8px;
-    }
-
-    .pp-acc-bar {
-      height: 9px;
-      border-radius: 999px;
-      background: var(--pp-surface-2);
-      overflow: hidden;
-      margin: 10px 0;
-    }
-    .pp-acc-fill {
-      height: 100%;
-      border-radius: 999px;
-      transition: width 0.35s ease;
-    }
-
-    .ppd-summary-grid {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 8px;
-      margin: 14px 0;
-    }
-    .ppd-stat-box {
-      background: var(--pp-surface-2);
-      border: 1px solid var(--pp-border);
-      border-radius: 14px;
-      padding: 10px 6px;
-      text-align: center;
-    }
-    .ppd-stat-val {
-      font-size: 1.02rem;
-      font-weight: 900;
-      color: var(--pp-text);
-    }
-    .ppd-stat-lbl {
-      font-size: 0.68rem;
-      font-weight: 700;
-      color: var(--pp-muted);
-      margin-top: 2px;
-    }
-
-    .pph-quick-row {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 9px;
-      margin-bottom: 12px;
-    }
-    .pph-quick-btn {
-      padding: 12px 10px;
-      border-radius: 15px;
-      border: 1.5px solid var(--pp-border);
-      background: var(--pp-surface);
-      color: var(--pp-text);
-      font-size: 0.82rem;
-      font-weight: 800;
-      cursor: pointer;
-      box-shadow: var(--pp-shadow);
-    }
-    .pph-quick-btn.accent {
-      background: linear-gradient(135deg, var(--pp-accent), var(--pp-accent-2));
-      border-color: transparent;
-      color: #ffffff;
-    }
-
-    /* =========================================================================
-       5. PLAY HUB, CUSTOM BUILDER & ACTIVE GAME STAGE
-       ========================================================================= */
-    .pp1-grid-modes {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 11px;
-    }
-    .pp1-mode-card {
-      background: var(--pp-surface);
-      border: 1.5px solid var(--pp-border);
-      border-radius: 18px;
-      padding: 15px 14px;
-      text-align: left;
-      cursor: pointer;
-      box-shadow: var(--pp-shadow);
-      transition: transform 0.14s ease, border-color 0.14s ease;
-    }
-    .pp1-mode-card:active {
-      transform: scale(0.97);
-    }
-    .pp1-mode-card:hover {
-      border-color: var(--pp-accent);
-    }
-    .pp1-mode-badge {
-      display: inline-block;
-      font-size: 0.66rem;
-      font-weight: 800;
-      text-transform: uppercase;
-      letter-spacing: 0.04em;
-      padding: 3px 8px;
-      border-radius: 999px;
-      background: var(--pp-accent-glow);
-      color: var(--pp-accent);
-      margin-bottom: 8px;
-    }
-    .pp1-mode-title {
-      font-size: 0.96rem;
-      font-weight: 900;
-      color: var(--pp-text);
-      margin-bottom: 4px;
-    }
-    .pp1-mode-desc {
-      font-size: 0.76rem;
-      color: var(--pp-muted);
-      line-height: 1.35;
-    }
-
-    /* Wide 2-column Custom Game Builder Card */
-    .ppc-wide-card {
-      grid-column: 1 / -1;
-      width: 100%;
-      margin-top: 2px;
-      padding: 16px;
-      border-radius: 20px;
-      background: var(--pp-surface);
-      border: 1.5px solid var(--pp-border);
-      box-shadow: var(--pp-shadow);
-    }
-    .ppc-wide-head {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      margin-bottom: 4px;
-    }
-    .ppc-wide-title {
-      font-size: 1rem;
-      font-weight: 900;
-      color: var(--pp-text);
-      white-space: nowrap;
-    }
-    .ppc-wide-badge {
-      font-size: 0.68rem;
-      font-weight: 800;
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
-      padding: 4px 10px;
-      border-radius: 999px;
-      background: var(--pp-accent-glow);
-      color: var(--pp-accent);
-      white-space: nowrap;
-      flex: 0 0 auto;
-    }
-    .ppc-wide-sub {
-      font-size: 0.78rem;
-      color: var(--pp-muted);
-      margin-bottom: 10px;
-    }
-    .ppc-opt-label {
-      font-size: 0.69rem;
-      font-weight: 800;
-      text-transform: uppercase;
-      letter-spacing: 0.04em;
-      color: var(--pp-muted);
-      margin: 9px 0 5px;
-    }
-    .ppc-chip-row {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-    }
-    .ppc-chip {
-      padding: 6px 11px;
-      border-radius: 10px;
-      border: 1.5px solid var(--pp-border);
-      background: var(--pp-surface-2);
-      color: var(--pp-muted);
-      font-size: 0.75rem;
-      font-weight: 800;
-      cursor: pointer;
-    }
-    .ppc-chip.active {
-      background: var(--pp-accent);
-      border-color: var(--pp-accent);
-      color: #ffffff;
-    }
-
-    /* Active Gameplay Stage (used for Solo, Custom & Ranked) */
-    #ppPlayStage {
-      display: none;
-    }
-    #ppPlayStage.active {
-      display: block;
-    }
-    .pps-top {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      padding: 10px 14px;
-      background: var(--pp-surface-2);
-      border-bottom: 1px solid var(--pp-border);
-    }
-
-    /* =========================================================================
-       6. RANKED ARENA, LEADERBOARDS, PROFILE, MODALS & SHARE SHEET
-       ========================================================================= */
-    .ppr-tier-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      padding: 4px 10px;
-      border-radius: 999px;
-      font-size: 0.74rem;
-      font-weight: 900;
-      background: var(--pp-accent-glow);
-      color: var(--pp-accent);
-    }
-    .pplb-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      padding: 10px 12px;
-      border-radius: 14px;
-      background: var(--pp-surface-2);
-      margin-bottom: 8px;
-    }
-    .pplb-row.me {
-      border: 1.5px solid var(--pp-accent);
-    }
-
-    /* Profile circular avatar & non-wrapping XP/mission badges */
-    .pp-avatar-circle {
-      width: 56px;
-      height: 56px;
-      min-width: 56px;
-      aspect-ratio: 1 / 1;
-      border-radius: 50%;
-      background: linear-gradient(135deg, var(--pp-accent), var(--pp-accent-2));
-      color: #ffffff;
-      font-size: 1.25rem;
-      font-weight: 900;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      flex: 0 0 56px;
-    }
-    .ppl-clean-xp-meta {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      width: 100%;
-      margin-top: 6px;
-      margin-bottom: 12px;
-      font-size: 0.74rem;
-      font-weight: 800;
-      color: var(--pp-muted);
-    }
-    .ppm-mission-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      padding: 10px 12px;
-      border-radius: 13px;
-      background: var(--pp-surface-2);
-      margin-bottom: 8px;
-    }
-    .ppm-mission-title {
-      flex: 1 1 auto;
-      min-width: 0;
-      font-size: 0.82rem;
-      font-weight: 700;
-      line-height: 1.3;
-    }
-    .ppm-xp-nowrap {
-      flex: 0 0 auto;
-      white-space: nowrap;
-      font-size: 0.76rem;
-      font-weight: 900;
-      color: var(--pp-green);
-    }
-    .ppm-pill-nowrap {
-      flex: 0 0 auto;
-      white-space: nowrap;
-      font-size: 0.7rem;
-      font-weight: 800;
-      padding: 4px 9px;
-      border-radius: 999px;
-      background: var(--pp-surface);
-      border: 1px solid var(--pp-border);
-      color: var(--pp-muted);
-    }
-
-    /* Toast Banner */
-    #toastBanner {
-      position: fixed;
-      top: 66px;
-      left: 50%;
-      transform: translateX(-50%) translateY(-16px);
-      background: #0f172a;
-      color: #ffffff;
-      padding: 9px 16px;
-      border-radius: 999px;
-      font-size: 0.8rem;
-      font-weight: 800;
-      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.3);
-      opacity: 0;
-      pointer-events: none;
-      z-index: 2000;
-      transition: opacity 0.2s ease, transform 0.2s ease;
-    }
-    #toastBanner.show {
-      opacity: 1;
-      transform: translateX(-50%) translateY(0);
-    }
-
-    /* Level-Up Modal */
-    #ppLevelUpOverlay {
-      position: fixed;
-      inset: 0;
-      background: rgba(9, 13, 22, 0.72);
-      backdrop-filter: blur(6px);
-      display: none;
-      align-items: center;
-      justify-content: center;
-      padding: 18px;
-      z-index: 2500;
-    }
-    #ppLevelUpOverlay.open {
-      display: flex;
-    }
-    .pplu-modal {
-      width: 100%;
-      max-width: 380px;
-      background: var(--pp-surface);
-      border: 1.5px solid var(--pp-border);
-      border-radius: 24px;
-      padding: 22px 20px;
-      text-align: center;
-      box-shadow: 0 24px 54px rgba(0, 0, 0, 0.4);
-    }
-
-    /* Bottom Share Sheet */
-    .ppsh-backdrop {
-      position: fixed;
-      inset: 0;
-      background: rgba(9, 13, 22, 0.65);
-      backdrop-filter: blur(5px);
-      display: none;
-      align-items: flex-end;
-      justify-content: center;
-      z-index: 2600;
-    }
-    .ppsh-backdrop.open {
-      display: flex;
-    }
-    .ppsh-sheet {
-      width: 100%;
-      max-width: 520px;
-      background: var(--pp-surface);
-      border-top-left-radius: 24px;
-      border-top-right-radius: 24px;
-      padding: 12px 18px calc(22px + env(safe-area-inset-bottom, 0px));
-      border-top: 1.5px solid var(--pp-border);
-    }
-    .ppsh-handle {
-      width: 40px;
-      height: 4px;
-      border-radius: 999px;
-      background: var(--pp-border);
-      margin: 0 auto 14px;
-    }
-  </style>
+  <script>
+    (function syncInitialTheme() {
+      var isDark = true;
+      try {
+        var saved = JSON.parse(localStorage.getItem("pp_social_state_v1") || "{}");
+        if (typeof saved.darkMode === "boolean") isDark = saved.darkMode;
+      } catch (e) {}
+      var bg = isDark ? "#090d16" : "#f8fafc";
+      document.documentElement.classList.toggle("pp-dark", isDark);
+      document.documentElement.style.backgroundColor = bg;
+      document.documentElement.style.colorScheme = isDark ? "dark" : "light";
+      var meta = document.getElementById("ppThemeColorMeta");
+      if (meta) meta.setAttribute("content", bg);
+    })();
+  </script>
+  <link rel="stylesheet" href="styles.css?v=4" />
 </head>
-<body>
-  <style id="ppComponentStyles">
-    /* Original Gameplay Card & Custom Slider */
-    .pps-orig-banner {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      padding: 11px 15px;
-      background: linear-gradient(135deg, var(--pp-accent), var(--pp-accent-2));
-      color: #ffffff;
-      font-size: 0.74rem;
-      font-weight: 800;
-      letter-spacing: 0.03em;
-    }
-    .pps-orig-body {
-      padding: 15px 16px 18px;
-    }
-    .pps-orig-subbar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      margin-bottom: 12px;
-    }
-    .pps-back {
-      padding: 6px 11px;
-      border-radius: 10px;
-      border: 1.5px solid var(--pp-border);
-      background: var(--pp-surface-2);
-      color: var(--pp-text);
-      font-size: 0.76rem;
-      font-weight: 800;
-      cursor: pointer;
-    }
-    .pps-orig-pill {
-      background: var(--pp-surface-2);
-      border: 1px solid var(--pp-border);
-      color: var(--pp-text);
-      font-size: 0.72rem;
-      font-weight: 800;
-      padding: 5px 10px;
-      border-radius: 999px;
-      font-variant-numeric: tabular-nums;
-    }
-    .pps-orig-media {
-      height: 190px;
-      border-radius: 16px;
-      background: var(--pp-surface-2);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      overflow: hidden;
-      margin-bottom: 12px;
-    }
-    .pps-orig-media img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-    }
-    .pps-orig-art {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 6px;
-      color: var(--pp-muted);
-      font-size: 0.78rem;
-      font-weight: 700;
-    }
-    .pps-orig-readout {
-      text-align: center;
-      margin: 10px 0 12px;
-      min-height: 50px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-    }
-
-    /* Ranked Arena & Friend Room Race */
-    .ppr-ranked-card {
-      background: var(--pp-surface);
-      border: 1.5px solid var(--pp-border);
-      border-radius: 20px;
-      padding: 16px;
-      box-shadow: var(--pp-shadow);
-      margin-bottom: 14px;
-    }
-    .ppr-top-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      margin-bottom: 12px;
-    }
-    .ppr-stats-grid {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 8px;
-      margin-bottom: 12px;
-    }
-    .ppr-stat-cell {
-      background: var(--pp-surface-2);
-      border: 1px solid var(--pp-border);
-      border-radius: 13px;
-      padding: 9px 6px;
-      text-align: center;
-    }
-    .ppr-stat-val {
-      font-size: 0.96rem;
-      font-weight: 900;
-    }
-    .ppr-stat-lbl {
-      font-size: 0.68rem;
-      font-weight: 700;
-      color: var(--pp-muted);
-      margin-top: 2px;
-    }
-    .ppm-box {
-      margin-top: 12px;
-      padding: 14px;
-      border-radius: 16px;
-      background: var(--pp-surface-2);
-      border: 1.5px solid var(--pp-border);
-    }
-    .ppm-link-pill {
-      font-size: 0.74rem;
-      font-weight: 700;
-      color: var(--pp-accent);
-      background: var(--pp-surface);
-      border: 1px solid var(--pp-border);
-      border-radius: 10px;
-      padding: 8px 10px;
-      margin: 8px 0 10px;
-      word-break: break-all;
-      user-select: all;
-    }
-    .ppm-btn-row {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 8px;
-    }
-
-    /* Ranks Filter Bar */
-    .pprk-filter-bar {
-      display: flex;
-      gap: 6px;
-      overflow-x: auto;
-      padding: 10px 0 12px;
-      scrollbar-width: none;
-    }
-    .pprk-filter-bar::-webkit-scrollbar {
-      display: none;
-    }
-    .pprk-filter-chip {
-      flex: 0 0 auto;
-      padding: 6px 11px;
-      border-radius: 999px;
-      border: 1.5px solid var(--pp-border);
-      background: var(--pp-surface-2);
-      color: var(--pp-muted);
-      font-size: 0.74rem;
-      font-weight: 800;
-      cursor: pointer;
-    }
-    .pprk-filter-chip.active {
-      background: var(--pp-accent);
-      border-color: var(--pp-accent);
-      color: #ffffff;
-    }
-
-    /* Profile Unlock Grids & Status Pills */
-    .ppl-section-head {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      margin-bottom: 8px;
-    }
-    .ppl-section-head h3 {
-      font-size: 0.94rem;
-      font-weight: 900;
-    }
-    .ppl-section-head span {
-      font-size: 0.72rem;
-      font-weight: 700;
-      color: var(--pp-muted);
-    }
-    .ppl-status-pill {
-      flex: 0 0 auto;
-      white-space: nowrap;
-      padding: 6px 11px;
-      border-radius: 999px;
-      font-size: 0.72rem;
-      font-weight: 800;
-      background: var(--pp-surface);
-      color: var(--pp-muted);
-      border: 1.5px solid var(--pp-border);
-    }
-    .ppl-status-pill.claimable {
-      background: linear-gradient(135deg, var(--pp-accent), var(--pp-accent-2));
-      color: #ffffff;
-      border-color: transparent;
-      cursor: pointer;
-    }
-    .ppl-status-pill.claimed {
-      background: rgba(16, 185, 129, 0.14);
-      color: var(--pp-green);
-      border-color: rgba(16, 185, 129, 0.3);
-    }
-    .ppl-unlock-grid {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 8px;
-      margin-bottom: 14px;
-    }
-    .ppl-chip-btn {
-      width: 100%;
-      min-width: 0;
-      padding: 9px 10px;
-      border-radius: 13px;
-      border: 1.5px solid var(--pp-border);
-      background: var(--pp-surface-2);
-      color: var(--pp-text);
-      font-size: 0.76rem;
-      font-weight: 800;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 6px;
-      cursor: pointer;
-      text-align: left;
-    }
-    .ppl-chip-btn.active {
-      background: linear-gradient(135deg, var(--pp-accent), var(--pp-accent-2));
-      color: #ffffff;
-      border-color: transparent;
-    }
-    .ppl-chip-btn.locked {
-      opacity: 0.52;
-      cursor: not-allowed;
-    }
-    .ppl-chip-name {
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
-    .ppl-chip-tag {
-      flex-shrink: 0;
-      font-size: 0.65rem;
-      font-weight: 800;
-      padding: 2px 6px;
-      border-radius: 999px;
-      background: rgba(15, 23, 42, 0.14);
-    }
-    .ppl-swatch {
-      width: 11px;
-      height: 11px;
-      border-radius: 50%;
-      flex-shrink: 0;
-      border: 1.5px solid rgba(255, 255, 255, 0.7);
-    }
-    .ppl-equipped-title {
-      display: inline-block;
-      margin-top: 3px;
-      font-size: 0.72rem;
-      font-weight: 800;
-      color: var(--pp-accent);
-      background: var(--pp-accent-glow);
-      padding: 2px 9px;
-      border-radius: 999px;
-    }
-
-    /* Share Sheet Details */
-    .ppsh-top-bar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      margin-bottom: 12px;
-    }
-    .ppsh-heading {
-      font-size: 1rem;
-      font-weight: 900;
-    }
-    .ppsh-close-btn {
-      width: 30px;
-      height: 30px;
-      border-radius: 50%;
-      border: none;
-      background: var(--pp-surface-2);
-      color: var(--pp-muted);
-      font-weight: 900;
-      cursor: pointer;
-    }
-    .ppsh-preview-card {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      padding: 12px;
-      border-radius: 16px;
-      background: var(--pp-surface-2);
-      border: 1px solid var(--pp-border);
-      margin-bottom: 16px;
-    }
-    .ppsh-preview-badge {
-      width: 42px;
-      height: 42px;
-      border-radius: 12px;
-      background: linear-gradient(135deg, var(--pp-accent), var(--pp-accent-2));
-      color: #ffffff;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 1.2rem;
-      flex-shrink: 0;
-    }
-    .ppsh-preview-title {
-      font-size: 0.9rem;
-      font-weight: 900;
-    }
-    .ppsh-preview-sub {
-      font-size: 0.75rem;
-      color: var(--pp-muted);
-      margin-top: 2px;
-      word-break: break-all;
-    }
-    .ppsh-actions-row {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 8px;
-      text-align: center;
-    }
-    .ppsh-action-item {
-      background: none;
-      border: none;
-      color: var(--pp-text);
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 6px;
-      cursor: pointer;
-    }
-    .ppsh-circle-icon {
-      width: 52px;
-      height: 52px;
-      border-radius: 50%;
-      background: var(--pp-surface-2);
-      border: 1.5px solid var(--pp-border);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-    .ppsh-circle-icon.imessage {
-      background: #22c55e;
-      border-color: #22c55e;
-      color: #ffffff;
-    }
-    .ppsh-circle-icon.ios-share {
-      background: var(--pp-accent);
-      border-color: var(--pp-accent);
-      color: #ffffff;
-    }
-    .ppsh-action-label {
-      font-size: 0.72rem;
-      font-weight: 800;
-    }
-  </style>
+<body class="pp-dark">
 
   <!-- TOP HUD BAR -->
   <header id="ppTopBar">
@@ -1169,7 +43,7 @@
 
   <!-- MAIN 5-TAB SHELL -->
   <main id="ppSocialShell">
-    <!-- TAB 1: HOME (5-ITEM DAILY CHALLENGE + QUICK LAUNCHERS) -->
+    <!-- TAB 1: HOME (5-ITEM DAILY CHALLENGE + MATCHING QUICK LAUNCHERS) -->
     <section id="ppViewHome" class="pp-view active">
       <div id="ppDailyHomeCard" class="ppd-card">
         <div class="ppd-banner">
@@ -1199,12 +73,7 @@
 
             <div id="ppdControls">
               <div class="pp-slider-wrap">
-                <input type="range" class="pp-range" id="ppdSlider" min="0" max="1000" value="500" step="1" />
-                <div class="pp-ticks" id="ppdTicks">
-                  <span>$1</span>
-                  <span>Mid</span>
-                  <span>Max</span>
-                </div>
+                <input type="range" class="pp-range" id="ppdSlider" min="0" max="10000" value="5000" step="1" />
               </div>
               <button type="button" class="pp-primary-cta" id="ppdLockBtn">Lock In Daily Guess</button>
             </div>
@@ -1217,8 +86,8 @@
       </div>
 
       <div class="pph-quick-row">
-        <button type="button" class="pph-quick-btn accent" id="pphJumpPlayBtn">Solo &amp; Custom Modes</button>
-        <button type="button" class="pph-quick-btn" id="pphJumpFriendsBtn">Race a Friend</button>
+        <button type="button" class="pph-quick-btn" id="pphJumpPlayBtn">Solo &amp; Custom Modes</button>
+        <button type="button" class="pph-quick-btn" id="pphJumpFriendsBtn">Challenge a Friend</button>
       </div>
       <button type="button" class="pp-primary-cta" id="pphLaunchRankedBtn">🏆 Play Ranked Match</button>
     </section>
@@ -1291,13 +160,13 @@
       </div>
     </section>
 
-    <!-- TAB 3: SOCIAL (RANKED ARENA + 5-ITEM SEEDED FRIEND ROOMS) -->
+    <!-- TAB 3: SOCIAL (RANKED ARENA + SEND-FIRST CUSTOM FRIEND CHALLENGES) -->
     <section id="ppViewSocial" class="pp-view">
       <div class="ppr-ranked-card" id="pprRankedArenaCard">
         <div class="ppr-top-row">
           <div>
             <div style="font-size:1.05rem; font-weight:900;">Ranked Arena</div>
-            <div style="font-size:0.76rem; color:var(--pp-muted);">5-round competitive match • Win RP &amp; climb tiers</div>
+            <div style="font-size:0.76rem; color:var(--pp-muted); margin-top:2px;">5-round competitive match • Win RP &amp; climb tiers</div>
           </div>
           <span class="ppr-tier-pill" id="pprTierBadge">🥉 Bronze</span>
         </div>
@@ -1311,32 +180,60 @@
             <div class="ppr-stat-lbl">Record</div>
           </div>
           <div class="ppr-stat-cell">
-            <div class="ppr-stat-val" style="color:var(--pp-green);">5 Rounds</div>
+            <div class="ppr-stat-val" id="pprFormatVal" style="color:var(--pp-green);">5 Rounds</div>
             <div class="ppr-stat-lbl">Format</div>
           </div>
         </div>
         <button type="button" class="pp-primary-cta" id="pprStartRankedBtn">Play Ranked Match</button>
       </div>
 
-      <div class="pp-card" id="ppmRoomCard">
-        <h3 style="font-size:1.02rem; font-weight:900; margin-bottom:4px;">5-Item Friend Room Race</h3>
-        <p style="font-size:0.78rem; color:var(--pp-muted); margin-bottom:12px;">
-          Create a private 4-digit room link so a friend races the exact same 5 items and tries to beat your score.
-        </p>
-        <div style="display:flex; gap:8px; flex-wrap:wrap;">
-          <button type="button" class="pp-btn-sm pp-btn-primary" id="ppmCreateRoomBtn">+ Create Private Room</button>
-          <input type="text" class="pp-input" id="ppmJoinCodeInput" placeholder="Room code (e.g. 4821)" maxlength="6" style="flex:1; min-width:130px; text-transform:uppercase;" />
-          <button type="button" class="pp-btn-sm" id="ppmJoinRoomBtn">Join Room</button>
+      <!-- Custom Friend Challenge Builder (Send First, Play Later) -->
+      <div class="pp-card" id="ppfChallengeCard">
+        <div class="ppc-wide-head">
+          <div class="ppc-wide-title">Custom Friend Challenge</div>
+          <span class="ppc-wide-badge">Send &amp; Play</span>
         </div>
-        <div id="ppmRaceMount"></div>
+        <div class="ppc-wide-sub">
+          Build a custom challenge and send the link to your friend first — play your own run anytime after.
+        </div>
+
+        <div class="ppc-opt-label">Category</div>
+        <div class="ppc-chip-row" id="ppfCatChips">
+          <button type="button" class="ppc-chip active" data-val="All">All Mix</button>
+          <button type="button" class="ppc-chip" data-val="Food">Food</button>
+          <button type="button" class="ppc-chip" data-val="Tech">Tech</button>
+          <button type="button" class="ppc-chip" data-val="Cars & Luxury">Cars &amp; Luxury</button>
+          <button type="button" class="ppc-chip" data-val="Mega & Estates">Mega &amp; Estates</button>
+        </div>
+
+        <div class="ppc-opt-label">Rounds</div>
+        <div class="ppc-chip-row" id="ppfRoundChips">
+          <button type="button" class="ppc-chip active" data-val="5">5 Rounds</button>
+          <button type="button" class="ppc-chip" data-val="10">10 Rounds</button>
+          <button type="button" class="ppc-chip" data-val="15">15 Rounds</button>
+        </div>
+
+        <div class="ppc-opt-label">Rule</div>
+        <div class="ppc-chip-row" id="ppfRuleChips">
+          <button type="button" class="ppc-chip active" data-val="relaxed">Relaxed</button>
+          <button type="button" class="ppc-chip" data-val="timer15">15s / Round</button>
+          <button type="button" class="ppc-chip" data-val="sudden80">80%+ Sudden Death</button>
+        </div>
+
+        <button type="button" class="pp-primary-cta" id="ppfCreateChallengeBtn" style="margin-top:14px;">
+          Create &amp; Send Challenge
+        </button>
+
+        <div id="ppfChallengeMount"></div>
+        <div id="ppfSavedChallengesList"></div>
       </div>
     </section>
 
-    <!-- TAB 4: RANKS (MULTI-STAT FILTERABLE LEADERBOARD) -->
+    <!-- TAB 4: RANKS (BOT-FREE LEADERBOARD) -->
     <section id="ppViewRanks" class="pp-view">
       <div class="pp-card">
         <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
-          <div style="font-size:1.05rem; font-weight:900;">Live Leaderboard</div>
+          <div style="font-size:1.05rem; font-weight:900;">Leaderboard</div>
           <span style="font-size:0.74rem; font-weight:800; color:var(--pp-accent);" id="pprkActiveStatLabel">Sorted by XP</span>
         </div>
         <div class="pprk-filter-bar" id="pprkFilterBar">
@@ -1434,7 +331,7 @@
       </div>
       <div class="ppsh-preview-card">
         <div class="ppsh-preview-badge">⚡</div>
-        <div>
+        <div class="ppsh-preview-text">
           <div class="ppsh-preview-title" id="ppshPreviewTitle">PricePoint Challenge</div>
           <div class="ppsh-preview-sub" id="ppshPreviewSub"></div>
         </div>
@@ -1473,8 +370,10 @@
     const RANKED_KEY = "pp_ranked_state_v1";
     const DAILY_KEY = "pp_daily_run_v2";
     const COSMETICS_KEY = "pp_cosmetics_v1";
+    const CHALLENGES_KEY = "pp_friend_challenges_v1";
+    const FRIENDS_KEY = "pp_friend_scores_v1";
     const DAILY_TOTAL = 5;
-    const ROOM_ROUNDS = 5;
+
     /* =========================================================================
        1. CLEAN SVG LINE ICONS
        ========================================================================= */
@@ -1739,7 +638,7 @@
     }
 
     /* =========================================================================
-       5. CATEGORY-SCALED EXPONENTIAL SLIDER & WIKIPEDIA PHOTO LOADER
+       5. SMOOTH $1-INCREMENT SLOT-MACHINE EXPONENTIAL SLIDER & PHOTO LOADER
        ========================================================================= */
     function getCategoryScale(item) {
       const cat = ((item && item.category) || "").toLowerCase();
@@ -1764,45 +663,28 @@
       return { min, max };
     }
 
-    function smartRound(raw) {
-      if (raw < 25) return Math.max(1, Math.round(raw));
-      if (raw < 100) return Math.round(raw / 5) * 5;
-      if (raw < 1000) return Math.round(raw / 10) * 10;
-      if (raw < 10000) return Math.round(raw / 100) * 100;
-      if (raw < 100000) return Math.round(raw / 1000) * 1000;
-      if (raw < 1000000) return Math.round(raw / 10000) * 10000;
-      if (raw < 10000000) return Math.round(raw / 100000) * 100000;
-      if (raw < 100000000) return Math.round(raw / 1000000) * 1000000;
-      if (raw < 1000000000) return Math.round(raw / 10000000) * 10000000;
-      return Math.round(raw / 50000000) * 50000000;
-    }
-
     function posToPrice(pos, scale) {
-      const t = Math.max(0, Math.min(1000, Number(pos))) / 1000;
+      const t = Math.max(0, Math.min(10000, Number(pos))) / 10000;
       if (scale.max <= 2000) {
-        const raw = scale.min + (scale.max - scale.min) * t;
-        return Math.max(scale.min, Math.min(scale.max, smartRound(raw)));
+        const curvedT = Math.pow(t, 3.2);
+        const raw = scale.min + (scale.max - scale.min) * curvedT;
+        return Math.max(scale.min, Math.min(scale.max, Math.round(raw)));
       }
-      const curvedT = Math.pow(t, 1.35);
+      const curvedT = Math.pow(t, 2.35);
       const raw = scale.min * Math.pow(scale.max / scale.min, curvedT);
-      return Math.max(scale.min, Math.min(scale.max, smartRound(raw)));
+      return Math.max(scale.min, Math.min(scale.max, Math.round(raw)));
     }
 
     function priceToPos(price, scale) {
-      const clamped = Math.max(scale.min, Math.min(scale.max, price));
+      const clamped = Math.max(scale.min, Math.min(scale.max, Number(price) || scale.min));
       if (scale.max <= 2000) {
-        return Math.round(((clamped - scale.min) / (scale.max - scale.min)) * 1000);
+        const ratio = (clamped - scale.min) / Math.max(1, scale.max - scale.min);
+        const t = Math.pow(Math.max(0, Math.min(1, ratio)), 1 / 3.2);
+        return Math.round(t * 10000);
       }
       const ratio = Math.log(clamped / scale.min) / Math.log(scale.max / scale.min);
-      const t = Math.pow(Math.max(0, Math.min(1, ratio)), 1 / 1.35);
-      return Math.round(t * 1000);
-    }
-
-    function formatShortDollar(n) {
-      if (n >= 1e9) return "$" + (n / 1e9).toFixed(0) + "B";
-      if (n >= 1e6) return "$" + (n / 1e6).toFixed(0) + "M";
-      if (n >= 1e3) return "$" + (n / 1e3).toFixed(0) + "K";
-      return "$" + n;
+      const t = Math.pow(Math.max(0, Math.min(1, ratio)), 1 / 2.35);
+      return Math.round(t * 10000);
     }
 
     function formatMillionBillion(num) {
@@ -1840,16 +722,41 @@
         } catch {}
       }
     }
+
     /* =========================================================================
-       6. TOP HUD SYNC, THEME TOGGLE & LEVEL-UP CELEBRATION MODAL
+       6. TOP HUD SYNC, iOS STATUS BAR REPAINT & LEVEL-UP MODAL
        ========================================================================= */
     let socialState = loadSocialState();
 
     function applyDarkMode(isDark) {
-      document.body.classList.toggle("pp-dark", Boolean(isDark));
+      const dark = Boolean(isDark);
+      const bg = dark ? "#090d16" : "#f8fafc";
+
+      document.documentElement.classList.toggle("pp-dark", dark);
+      document.body.classList.toggle("pp-dark", dark);
+      document.documentElement.setAttribute("data-theme-mode", dark ? "dark" : "light");
+      document.documentElement.style.backgroundColor = bg;
+      document.body.style.backgroundColor = bg;
+      document.documentElement.style.colorScheme = dark ? "dark" : "light";
+
+      /* Force iOS Safari status-bar / top-sliver repaint immediately */
+      const oldMeta = document.getElementById("ppThemeColorMeta");
+      if (oldMeta) {
+        const freshMeta = document.createElement("meta");
+        freshMeta.name = "theme-color";
+        freshMeta.id = "ppThemeColorMeta";
+        freshMeta.content = bg;
+        oldMeta.replaceWith(freshMeta);
+      }
+
+      const topBar = document.getElementById("ppTopBar");
+      if (topBar) {
+        topBar.style.backgroundColor = bg;
+      }
+
       const toggleBtn = document.getElementById("ppThemeToggle");
       if (toggleBtn) {
-        toggleBtn.innerHTML = isDark ? ICONS.sun : ICONS.moon;
+        toggleBtn.innerHTML = dark ? ICONS.sun : ICONS.moon;
       }
     }
 
@@ -2004,7 +911,7 @@
       const slider = document.getElementById("ppdSlider");
       if (slider) {
         slider.value = pos;
-        const pct = (pos / 1000) * 100;
+        const pct = (pos / 10000) * 100;
         slider.style.background = `linear-gradient(90deg, var(--pp-accent) ${pct}%, var(--pp-surface-2) ${pct}%)`;
       }
       const amtEl = document.getElementById("ppdAmount");
@@ -2077,7 +984,7 @@
       };
 
       document.getElementById("ppdGoFreePlayBtn").onclick = () => {
-        document.querySelector('[data-tab="ppViewPlay"]')?.click();
+        switchTab("ppViewPlay");
       };
     }
 
@@ -2103,15 +1010,7 @@
       const item = dailyDeck[st.index];
       dailyScale = getCategoryScale(item);
 
-      const midPrice = posToPrice(500, dailyScale);
-      const ticksEl = document.getElementById("ppdTicks");
-      if (ticksEl) {
-        ticksEl.innerHTML = `
-          <span>${formatShortDollar(dailyScale.min)}</span>
-          <span>${formatShortDollar(midPrice)}</span>
-          <span>${formatShortDollar(dailyScale.max)}</span>
-        `;
-      }
+      const startPrice = posToPrice(4500, dailyScale);
 
       document.getElementById("ppdCatBadge").textContent = item.category || "Item";
       document.getElementById("ppdRoundBadge").textContent = `${st.index + 1} / ${DAILY_TOTAL} • ${st.score.toLocaleString()} pts`;
@@ -2125,7 +1024,7 @@
       phEl.style.display = "flex";
       document.getElementById("ppdPlaceholderArt").innerHTML = getCategoryArtworkSvg(item.category);
 
-      setDailyGuess(midPrice);
+      setDailyGuess(startPrice);
       tryLoadWikiPhoto(item, imgEl, phEl, null);
     }
 
@@ -2192,6 +1091,7 @@
     tickDailyClock();
     setInterval(tickDailyClock, 1000);
     renderDailyRound();
+
     /* =========================================================================
        8. 5-TAB NAVIGATION & HOME QUICK JUMPERS
        ========================================================================= */
@@ -2234,7 +1134,6 @@
     document.getElementById("pphLaunchRankedBtn").addEventListener("click", () => {
       startRankedMatch();
     });
-
     /* =========================================================================
        9. CUSTOM MATCH BUILDER CHIPS & SOLO MODE LAUNCHERS
        ========================================================================= */
@@ -2279,7 +1178,7 @@
     });
 
     /* =========================================================================
-       10. RANKED ARENA & ACTIVE GAMEPLAY STAGE
+       10. RANKED ARENA & ACTIVE GAMEPLAY STAGE (SOLO, CUSTOM, RANKED & FRIEND)
        ========================================================================= */
     function refreshRankedArenaCard() {
       const rSt = getRankedState();
@@ -2315,13 +1214,29 @@
       });
     }
 
+    function buildSeededDeck(category, seedCode) {
+      const pool = getDeckItems(category || "All");
+      if (!pool.length) return [];
+      let seed = 0;
+      const str = String(seedCode || "PP1000").toUpperCase();
+      for (let i = 0; i < str.length; i++) {
+        seed = (seed * 31 + str.charCodeAt(i)) % 2147483647;
+      }
+      if (seed <= 0) seed = 7777;
+      const rng = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+      return [...pool].sort(() => rng() - 0.5);
+    }
+
     function launchGameStage(opts) {
       const hub = document.getElementById("pp1HubOverview");
       const stage = document.getElementById("ppPlayStage");
       if (!stage) return;
 
       const sourcePool = getDeckItems(opts.category || "All");
-      let deck = [...sourcePool].sort(() => Math.random() - 0.5);
+      let deck = opts.seed
+        ? buildSeededDeck(opts.category || "All", opts.seed).reverse()
+        : [...sourcePool].sort(() => Math.random() - 0.5);
+
       const maxRounds = Number(opts.rounds) || 0;
       const modeType = opts.rule || "relaxed";
 
@@ -2339,6 +1254,7 @@
         stage.classList.remove("active");
         stage.innerHTML = "";
         if (hub) hub.style.display = "block";
+        if (typeof opts.onExit === "function") opts.onExit();
       }
 
       if (hub) hub.style.display = "none";
@@ -2351,7 +1267,7 @@
           : 0;
         const col = accColor(avg);
 
-        let rankedHtml = "";
+        let extraSummaryHtml = "";
         if (modeType === "ranked") {
           const rSt = getRankedState();
           const won = score >= (opts.rivalScore || 0);
@@ -2365,7 +1281,7 @@
           refreshRankedArenaCard();
 
           const newTier = getRankTier(rSt.rp);
-          rankedHtml = `
+          extraSummaryHtml = `
             <div style="padding:12px; border-radius:14px; background:var(--pp-surface-2); border:1px solid var(--pp-border); margin:12px 0;">
               <div style="font-size:0.82rem; font-weight:900; color:${won ? "#10b981" : "#ef4444"};">
                 ${won ? `VICTORY VS ${opts.rivalName.toUpperCase()}!` : `DEFEAT VS ${opts.rivalName.toUpperCase()}`}
@@ -2378,6 +1294,12 @@
               </div>
             </div>
           `;
+        } else if (typeof opts.onComplete === "function") {
+          extraSummaryHtml = opts.onComplete({
+            score,
+            avg,
+            roundsPlayed: accuracies.length
+          }) || "";
         }
 
         stage.innerHTML = `
@@ -2393,15 +1315,28 @@
             <div style="font-size:0.82rem; font-weight:700; color:var(--pp-muted); margin-bottom:10px;">
               ${accuracies.length} Rounds • <span style="color:${col};">${avg}% Avg Accuracy</span>
             </div>
-            ${rankedHtml}
-            <button type="button" class="pp-primary-cta" id="ppsPlayAgainBtn">Play Again</button>
-            <button type="button" class="pp-secondary-cta" id="ppsBackModesBtn">Back to Modes</button>
+            ${extraSummaryHtml}
+            <button type="button" class="pp-primary-cta" id="ppsPrimaryEndBtn">
+              ${opts.endActionLabel || "Play Again"}
+            </button>
+            <button type="button" class="pp-secondary-cta" id="ppsBackModesBtn">
+              ${opts.backActionLabel || "Back to Modes"}
+            </button>
           </div>
         `;
 
-        document.getElementById("ppsPlayAgainBtn").onclick = () => {
-          if (modeType === "ranked") startRankedMatch();
-          else launchGameStage(opts);
+        if (typeof opts.onAfterRenderSummary === "function") {
+          opts.onAfterRenderSummary({ score, avg, closeStage });
+        }
+
+        document.getElementById("ppsPrimaryEndBtn").onclick = () => {
+          if (typeof opts.onPrimaryEndAction === "function") {
+            opts.onPrimaryEndAction({ score, avg, closeStage });
+          } else if (modeType === "ranked") {
+            startRankedMatch();
+          } else {
+            launchGameStage(opts);
+          }
         };
         document.getElementById("ppsBackModesBtn").onclick = closeStage;
       }
@@ -2421,13 +1356,15 @@
           return;
         }
         if (deck.length === 0) {
-          deck = [...sourcePool].sort(() => Math.random() - 0.5);
+          deck = opts.seed
+            ? buildSeededDeck(opts.category || "All", `${opts.seed}_${round}`).reverse()
+            : [...sourcePool].sort(() => Math.random() - 0.5);
         }
 
         const item = deck.pop();
         scale = getCategoryScale(item);
-        const midPrice = posToPrice(500, scale);
-        guess = midPrice;
+        const startPrice = posToPrice(4500, scale);
+        guess = startPrice;
 
         if (modeType === "timer15") {
           if (timerId) clearInterval(timerId);
@@ -2452,6 +1389,8 @@
           ? "⏱ 15.0s"
           : modeType === "ranked"
           ? `TARGET ${opts.rivalScore.toLocaleString()}`
+          : opts.rivalScore > 0
+          ? `BEAT ${opts.rivalScore.toLocaleString()}`
           : "PRICE GUESS";
 
         stage.innerHTML = `
@@ -2461,7 +1400,7 @@
           </div>
           <div class="pps-orig-body">
             <div class="pps-orig-subbar">
-              <button type="button" class="pps-back" id="ppsBackBtn">← Modes</button>
+              <button type="button" class="pps-back" id="ppsBackBtn">← Exit</button>
               <span class="pps-orig-pill">${item.category || "Item"}</span>
               <span class="pps-orig-pill">${roundText}</span>
             </div>
@@ -2478,19 +1417,14 @@
             </div>
 
             <div class="pps-orig-readout">
-              <div id="ppsAmt" style="font-size:2rem; font-weight:900; letter-spacing:-0.02em; font-variant-numeric:tabular-nums;">
+              <div id="ppsAmt" style="font-size:2.05rem; font-weight:900; letter-spacing:-0.02em; font-variant-numeric:tabular-nums;">
                 $${guess.toLocaleString()}
               </div>
               <div id="ppsWord" class="ppd-big-word"></div>
             </div>
 
             <div class="pp-slider-wrap">
-              <input id="ppsSlider" class="pp-range" type="range" min="0" max="1000" value="500" step="1" />
-              <div class="pp-ticks">
-                <span>${formatShortDollar(scale.min)}</span>
-                <span>${formatShortDollar(midPrice)}</span>
-                <span>${formatShortDollar(scale.max)}</span>
-              </div>
+              <input id="ppsSlider" class="pp-range" type="range" min="0" max="10000" value="4500" step="1" />
             </div>
 
             <div id="ppsControls">
@@ -2510,7 +1444,7 @@
           const p = Number(posVal);
           guess = posToPrice(p, scale);
           amtEl.textContent = "$" + guess.toLocaleString();
-          const pct = (p / 1000) * 100;
+          const pct = (p / 10000) * 100;
           slider.style.background = `linear-gradient(90deg, var(--pp-accent) ${pct}%, var(--pp-surface-2) ${pct}%)`;
 
           const big = formatMillionBillion(guess);
@@ -2522,7 +1456,9 @@
           }
         }
 
-        updateSlider(500);
+        const startPos = priceToPos(startPrice, scale);
+        slider.value = startPos;
+        updateSlider(startPos);
         slider.oninput = (e) => updateSlider(e.target.value);
 
         document.getElementById("ppsLockBtn").onclick = () => {
@@ -2590,217 +1526,366 @@
 
       renderRound();
     }
+
     /* =========================================================================
-       11. 5-ITEM SEEDED FRIEND ROOM RACE & INVITE LINKS
+       11. CUSTOM FRIEND CHALLENGE BUILDER (SEND FIRST, PLAY LATER)
        ========================================================================= */
-    function makeRoomUrl(code, hostName, hostScore) {
+    function loadChallenges() {
+      try {
+        const list = JSON.parse(localStorage.getItem(CHALLENGES_KEY) || "[]");
+        return Array.isArray(list) ? list : [];
+      } catch {
+        return [];
+      }
+    }
+
+    function saveChallenges(list) {
+      try {
+        localStorage.setItem(CHALLENGES_KEY, JSON.stringify(list.slice(0, 12)));
+      } catch {}
+    }
+
+    function loadFriendScores() {
+      try {
+        const list = JSON.parse(localStorage.getItem(FRIENDS_KEY) || "[]");
+        return Array.isArray(list) ? list : [];
+      } catch {
+        return [];
+      }
+    }
+
+    function upsertFriendScore(entry) {
+      if (!entry || !entry.name) return;
+      const list = loadFriendScores();
+      const idx = list.findIndex((f) => f.name.toLowerCase() === entry.name.toLowerCase());
+      if (idx >= 0) {
+        list[idx] = {
+          ...list[idx],
+          ...entry,
+          xp: Math.max(Number(list[idx].xp) || 0, Number(entry.xp) || 0),
+          accuracy: Math.max(Number(list[idx].accuracy) || 0, Number(entry.accuracy) || 0),
+          plays: Math.max(Number(list[idx].plays) || 0, Number(entry.plays) || 0),
+          rp: Math.max(Number(list[idx].rp) || 1000, Number(entry.rp) || 1000),
+          streak: Math.max(Number(list[idx].streak) || 1, Number(entry.streak) || 1),
+          daily: Math.max(Number(list[idx].daily) || 0, Number(entry.daily) || 0)
+        };
+      } else {
+        list.push({
+          name: entry.name,
+          lvl: Number(entry.lvl) || 1,
+          xp: Number(entry.xp) || 0,
+          accuracy: Number(entry.accuracy) || 0,
+          plays: Number(entry.plays) || 5,
+          rp: Number(entry.rp) || 1000,
+          streak: Number(entry.streak) || 1,
+          daily: Number(entry.daily) || 0
+        });
+      }
+      try {
+        localStorage.setItem(FRIENDS_KEY, JSON.stringify(list));
+      } catch {}
+    }
+
+    function formatRuleLabel(rule) {
+      if (rule === "timer15") return "15s / Round";
+      if (rule === "sudden80") return "80%+ Sudden Death";
+      return "Relaxed";
+    }
+
+    function makeChallengeUrl(ch) {
       const base = `${window.location.origin}${window.location.pathname}`;
       const params = new URLSearchParams();
-      params.set("room", String(code).toUpperCase());
-      if (hostName) params.set("host", hostName);
-      if (typeof hostScore === "number" && hostScore > 0) {
-        params.set("target", String(hostScore));
+      params.set("challenge", String(ch.code).toUpperCase());
+      params.set("cat", ch.cat || "All");
+      params.set("rounds", String(ch.rounds || 5));
+      params.set("rule", ch.rule || "relaxed");
+      params.set("host", ch.hostName || socialState.username || "Friend");
+      if (Number(ch.hostScore) > 0) {
+        params.set("target", String(ch.hostScore));
       }
       return `${base}?${params.toString()}`;
     }
 
-    function buildSeededRoomDeck(roomCode) {
-      const catalog = getDeckItems("All");
-      if (!catalog.length) return [];
-      let seed = 0;
-      const str = String(roomCode).toUpperCase();
-      for (let i = 0; i < str.length; i++) {
-        seed = (seed * 31 + str.charCodeAt(i)) % 2147483647;
-      }
-      if (seed <= 0) seed = 7777;
-      const rng = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-      return [...catalog].sort(() => rng() - 0.5).slice(0, ROOM_ROUNDS);
-    }
+    function startCustomChallengeRun(ch, isIncoming) {
+      switchTab("ppViewPlay");
+      const roundsNum = Number(ch.rounds) || 5;
+      const targetScore = Number(ch.targetScore || ch.hostScore) || 0;
+      const rivalName = ch.hostName || "Your Friend";
+      const shareUrl = makeChallengeUrl(ch);
 
-    function launch5RoundRoomRace(roomCode, hostName, targetScore) {
-      switchTab("ppViewSocial");
-      const deck = buildSeededRoomDeck(roomCode);
-      if (!deck.length) {
-        setTimeout(() => launch5RoundRoomRace(roomCode, hostName, targetScore), 200);
-        return;
-      }
-
-      const mount = document.getElementById("ppmRaceMount");
-      if (!mount) return;
-      mount.className = "ppm-box";
-
-      let idx = 0;
-      let score = 0;
-      let scale = { min: 1, max: 1000 };
-      let guess = 500;
-
-      function renderStep() {
-        if (idx >= ROOM_ROUNDS) {
-          const playerName = socialState.username || "Friend";
-          const finalUrl = makeRoomUrl(roomCode, playerName, score);
-          const beatMsg = targetScore > 0
-            ? (score > targetScore
-                ? `You beat ${hostName || "your friend"}'s ${targetScore.toLocaleString()} pts!`
-                : `${hostName || "Your friend"} scored ${targetScore.toLocaleString()} pts — send a rematch!`)
-            : "Send this link so your friend races the exact same 5 items and tries to beat your score!";
-
-          mount.innerHTML = `
-            <div style="font-size:0.75rem; font-weight:800; color:var(--pp-green); text-transform:uppercase;">
-              Room ${roomCode} • Race Complete
-            </div>
-            <div style="font-size:1.7rem; font-weight:900; margin:4px 0;">
-              ${score.toLocaleString()} <span style="font-size:0.9rem; color:var(--pp-muted);">/ 5,000 pts</span>
-            </div>
-            <div style="font-size:0.82rem; color:var(--pp-muted); margin-bottom:8px;">${beatMsg}</div>
-            <div class="ppm-link-pill">${finalUrl}</div>
-            <div class="ppm-btn-row">
-              <button type="button" class="pp-btn-sm pp-btn-primary" id="ppmShareFinalBtn">Send Link &amp; Score</button>
-              <button type="button" class="pp-btn-sm" id="ppmCloseRaceBtn">Done</button>
-            </div>
-          `;
-
-          document.getElementById("ppmShareFinalBtn").onclick = () => {
-            if (typeof window.ppOpenShareSheet === "function") {
-              window.ppOpenShareSheet({
-                title: `PricePoint Room ${roomCode} • ${score.toLocaleString()} pts`,
-                subtitle: finalUrl,
-                text: `I scored ${score.toLocaleString()}/5,000 in PricePoint Room ${roomCode}! Beat my score:`,
-                url: finalUrl
-              });
+      launchGameStage({
+        label: `FRIEND CHALLENGE • ${ch.code}`,
+        category: ch.cat || "All",
+        rounds: roundsNum,
+        rule: ch.rule || "relaxed",
+        seed: ch.code,
+        rivalScore: isIncoming ? targetScore : 0,
+        endActionLabel: "Send Score to Friend",
+        backActionLabel: "Back to Social",
+        onComplete: ({ score, avg }) => {
+          if (!isIncoming) {
+            const all = loadChallenges();
+            const found = all.find((item) => item.code === ch.code);
+            if (found) {
+              found.hostScore = score;
+              found.hostAvg = avg;
+              saveChallenges(all);
+              renderSavedChallenges();
             }
-          };
-          document.getElementById("ppmCloseRaceBtn").onclick = () => {
-            mount.className = "";
-            mount.innerHTML = "";
-          };
-          return;
-        }
+            ch.hostScore = score;
+          }
 
-        const item = deck[idx];
-        scale = getCategoryScale(item);
-        const midPrice = posToPrice(500, scale);
-        guess = midPrice;
+          if (isIncoming && targetScore > 0) {
+            const won = score > targetScore;
+            return `
+              <div style="padding:12px; border-radius:14px; background:var(--pp-surface-2); border:1px solid var(--pp-border); margin:12px 0;">
+                <div style="font-size:0.84rem; font-weight:900; color:${won ? "#10b981" : "#f59e0b"};">
+                  ${won ? `YOU BEAT ${rivalName.toUpperCase()}!` : `${rivalName.toUpperCase()} SCORED ${targetScore.toLocaleString()} PTS`}
+                </div>
+                <div style="font-size:0.78rem; color:var(--pp-muted); margin-top:4px;">
+                  Send your result link back so your score appears on their leaderboard!
+                </div>
+              </div>
+            `;
+          }
 
-        mount.innerHTML = `
-          <div style="display:flex; justify-content:space-between; align-items:center; font-size:0.76rem; font-weight:800; margin-bottom:6px;">
-            <span style="color:var(--pp-accent);">ROOM ${roomCode}${targetScore > 0 ? ` • BEAT ${targetScore.toLocaleString()}` : ""}</span>
-            <span>${idx + 1} / ${ROOM_ROUNDS} • ${score.toLocaleString()} pts</span>
-          </div>
-          <div style="font-size:0.74rem; color:var(--pp-muted); font-weight:700;">${item.category || "Item"}</div>
-          <div style="font-size:1.08rem; font-weight:900; margin:2px 0 8px;">${item.title}</div>
-          <div id="ppmGuessAmt" style="font-size:1.7rem; font-weight:900; text-align:center; margin-bottom:2px; font-variant-numeric:tabular-nums;">
-            $${guess.toLocaleString()}
-          </div>
-          <div id="ppmBigWord" style="text-align:center; min-height:18px; font-size:0.74rem; font-weight:800; color:var(--pp-accent); margin-bottom:6px;"></div>
-          <div class="pp-slider-wrap">
-            <input id="ppmSlider" class="pp-range" type="range" min="0" max="1000" value="500" step="1" />
-            <div class="pp-ticks">
-              <span>${formatShortDollar(scale.min)}</span>
-              <span>${formatShortDollar(midPrice)}</span>
-              <span>${formatShortDollar(scale.max)}</span>
+          return `
+            <div style="padding:12px; border-radius:14px; background:var(--pp-surface-2); border:1px solid var(--pp-border); margin:12px 0;">
+              <div style="font-size:0.8rem; font-weight:800; color:var(--pp-accent);">
+                Challenge #${ch.code} • ${ch.cat} (${roundsNum} Rounds)
+              </div>
+              <div style="font-size:0.76rem; color:var(--pp-muted); margin-top:3px;">
+                Share your updated challenge link so your friend can try to beat ${score.toLocaleString()} pts!
+              </div>
             </div>
-          </div>
-          <div id="ppmResArea">
-            <button type="button" class="pp-primary-cta" id="ppmLockBtn">Lock In Guess</button>
-          </div>
-        `;
-
-        const slider = document.getElementById("ppmSlider");
-        const amtEl = document.getElementById("ppmGuessAmt");
-        const wordEl = document.getElementById("ppmBigWord");
-
-        function updateRoomSlider(posVal) {
-          const p = Number(posVal);
-          guess = posToPrice(p, scale);
-          amtEl.textContent = "$" + guess.toLocaleString();
-          const pct = (p / 1000) * 100;
-          slider.style.background = `linear-gradient(90deg, var(--pp-accent) ${pct}%, var(--pp-surface) ${pct}%)`;
-          wordEl.textContent = formatMillionBillion(guess);
-        }
-
-        updateRoomSlider(500);
-        slider.oninput = (e) => updateRoomSlider(e.target.value);
-
-        document.getElementById("ppmLockBtn").onclick = () => {
-          const actual = Number(item.price);
-          const ratio = Math.min(guess, actual) / Math.max(guess, actual);
-          const acc = Math.round(Math.pow(ratio, 0.65) * 100);
-          const col = accColor(acc);
-          const pts = acc * 10;
-          const xpGain = recordGuessAndAwardXp(acc, Math.max(4, Math.round(acc * 0.22)));
-          score += pts;
-          idx += 1;
-
-          document.getElementById("ppmResArea").innerHTML = `
-            <div style="display:flex; justify-content:space-between; font-size:0.84rem; font-weight:800; margin-bottom:8px;">
-              <span style="color:${col};">${acc}% accurate</span>
-              <span style="color:${col};">Actual: $${actual.toLocaleString()} (+${pts} pts • +${xpGain} XP)</span>
-            </div>
-            <button type="button" class="pp-primary-cta" id="ppmNextBtn">
-              ${idx >= ROOM_ROUNDS ? "See Final Score & Share Link" : `Next Item (${idx + 1}/${ROOM_ROUNDS})`}
-            </button>
           `;
-          document.getElementById("ppmNextBtn").onclick = renderStep;
-        };
-      }
+        },
+        onPrimaryEndAction: ({ score, avg }) => {
+          const myName = socialState.username || "Friend";
+          const resultUrl = new URL(shareUrl);
+          if (isIncoming) {
+            resultUrl.searchParams.set("friend", myName);
+            resultUrl.searchParams.set("fscore", String(score));
+            resultUrl.searchParams.set("facc", String(avg));
+            resultUrl.searchParams.set("flvl", String(computeBalancedLevel(socialState.xp).level));
+          } else {
+            resultUrl.searchParams.set("target", String(score));
+          }
 
-      renderStep();
+          const finalHref = resultUrl.toString();
+          if (typeof window.ppOpenShareSheet === "function") {
+            window.ppOpenShareSheet({
+              title: `Challenge #${ch.code} • ${score.toLocaleString()} pts`,
+              subtitle: `${ch.cat} • ${roundsNum} Rounds (${avg}% avg)`,
+              text: `I scored ${score.toLocaleString()} pts (${avg}% avg) in PricePoint Challenge #${ch.code}! Beat my score:`,
+              url: finalHref
+            });
+          }
+        },
+        onExit: () => {
+          switchTab("ppViewSocial");
+          renderSavedChallenges();
+        }
+      });
     }
 
-    document.getElementById("ppmCreateRoomBtn").addEventListener("click", () => {
-      const code = String(Math.floor(1000 + Math.random() * 9000));
-      const playerName = socialState.username || "Friend";
-      const url = makeRoomUrl(code, playerName, 0);
-      const mount = document.getElementById("ppmRaceMount");
+    function renderActiveChallengeCard(ch) {
+      const mount = document.getElementById("ppfChallengeMount");
       if (!mount) return;
+      const url = makeChallengeUrl(ch);
+      const played = Number(ch.hostScore) > 0;
+
       mount.className = "ppm-box";
       mount.innerHTML = `
-        <div style="font-size:0.78rem; font-weight:800; color:var(--pp-accent);">ROOM ${code} READY (5 ITEMS)</div>
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+          <span style="font-size:0.76rem; font-weight:900; color:var(--pp-accent);">
+            CHALLENGE #${ch.code} READY
+          </span>
+          <span style="font-size:0.72rem; font-weight:800; color:var(--pp-muted);">
+            ${ch.cat} • ${ch.rounds}R • ${formatRuleLabel(ch.rule)}
+          </span>
+        </div>
+        <div style="font-size:0.78rem; color:var(--pp-muted); margin-top:4px;">
+          Send this link to your friend first — your run is saved below whenever you're ready to play.
+        </div>
         <div class="ppm-link-pill">${url}</div>
         <div class="ppm-btn-row">
-          <button type="button" class="pp-btn-sm pp-btn-primary" id="ppmCopyRoomBtn">Share / Copy Link</button>
-          <button type="button" class="pp-btn-sm" id="ppmStartHostRaceBtn">Play My 5 First</button>
+          <button type="button" class="pp-btn-sm pp-btn-primary" id="ppfShareNowBtn">Send Link First</button>
+          <button type="button" class="pp-btn-sm" id="ppfPlayNowBtn">
+            ${played ? `Replay (${ch.hostScore.toLocaleString()} pts)` : "Play My Run"}
+          </button>
         </div>
       `;
 
-      document.getElementById("ppmCopyRoomBtn").onclick = () => {
+      document.getElementById("ppfShareNowBtn").onclick = () => {
         if (typeof window.ppOpenShareSheet === "function") {
           window.ppOpenShareSheet({
-            title: `PricePoint 5-Round Room ${code}`,
-            subtitle: url,
-            text: `Join my PricePoint 5-item race (${code}) — same exact 5 items:`,
+            title: `PricePoint Challenge #${ch.code}`,
+            subtitle: `${ch.cat} • ${ch.rounds} Rounds • ${formatRuleLabel(ch.rule)}`,
+            text: `I built a custom ${ch.rounds}-round ${ch.cat} challenge on PricePoint! Play it here:`,
             url
           });
         }
       };
 
-      document.getElementById("ppmStartHostRaceBtn").onclick = () => {
-        launch5RoundRoomRace(code, playerName, 0);
+      document.getElementById("ppfPlayNowBtn").onclick = () => {
+        startCustomChallengeRun(ch, false);
       };
-    });
+    }
 
-    document.getElementById("ppmJoinRoomBtn").addEventListener("click", () => {
-      const inp = document.getElementById("ppmJoinCodeInput");
-      const rawCode = (inp && inp.value || "").trim().replace(/[^a-zA-Z0-9]/g, "").toUpperCase();
-      if (!rawCode) {
-        inp?.focus();
-        showToast("Enter a 4-digit room code first");
+    function renderSavedChallenges() {
+      const listEl = document.getElementById("ppfSavedChallengesList");
+      if (!listEl) return;
+      const challenges = loadChallenges();
+      if (!challenges.length) {
+        listEl.innerHTML = "";
         return;
       }
-      launch5RoundRoomRace(rawCode, "", 0);
+
+      listEl.innerHTML = `
+        <div class="ppc-opt-label" style="margin-top:14px;">Your Created Challenges</div>
+        ${challenges.map((ch) => {
+          const played = Number(ch.hostScore) > 0;
+          return `
+            <div class="pp-feed-row">
+              <div class="pp-feed-left">
+                <div class="pp-feed-title">#${ch.code} • ${ch.cat} (${ch.rounds}R • ${formatRuleLabel(ch.rule)})</div>
+                <div class="pp-feed-sub">
+                  ${played ? `Your Score: ${Number(ch.hostScore).toLocaleString()} pts` : "Sent • Waiting for your run"}
+                </div>
+              </div>
+              <div style="display:flex; gap:6px; flex-shrink:0;">
+                <button type="button" class="pp-btn-sm" data-share-ch="${ch.code}">Send</button>
+                <button type="button" class="pp-btn-sm pp-btn-primary" data-play-ch="${ch.code}">
+                  ${played ? "Replay" : "Play"}
+                </button>
+              </div>
+            </div>
+          `;
+        }).join("")}
+      `;
+
+      listEl.querySelectorAll("[data-share-ch]").forEach((btn) => {
+        btn.onclick = () => {
+          const ch = loadChallenges().find((c) => c.code === btn.dataset.shareCh);
+          if (!ch) return;
+          const url = makeChallengeUrl(ch);
+          if (typeof window.ppOpenShareSheet === "function") {
+            window.ppOpenShareSheet({
+              title: `PricePoint Challenge #${ch.code}`,
+              subtitle: `${ch.cat} • ${ch.rounds} Rounds • ${formatRuleLabel(ch.rule)}`,
+              text: Number(ch.hostScore) > 0
+                ? `I scored ${Number(ch.hostScore).toLocaleString()} pts on PricePoint Challenge #${ch.code}! Beat my score:`
+                : `Play my custom ${ch.rounds}-round ${ch.cat} PricePoint challenge:`,
+              url
+            });
+          }
+        };
+      });
+
+      listEl.querySelectorAll("[data-play-ch]").forEach((btn) => {
+        btn.onclick = () => {
+          const ch = loadChallenges().find((c) => c.code === btn.dataset.playCh);
+          if (ch) startCustomChallengeRun(ch, false);
+        };
+      });
+    }
+
+    document.querySelectorAll("#ppfCatChips, #ppfRoundChips, #ppfRuleChips").forEach((row) => {
+      row.addEventListener("click", (e) => {
+        const chip = e.target.closest(".ppc-chip");
+        if (!chip) return;
+        row.querySelectorAll(".ppc-chip").forEach((c) => c.classList.remove("active"));
+        chip.classList.add("active");
+      });
     });
 
-    /* Auto-open room if opened from a friend's ?room=XXXX link */
+    document.getElementById("ppfCreateChallengeBtn").addEventListener("click", () => {
+      const cat = document.querySelector("#ppfCatChips .ppc-chip.active")?.dataset.val || "All";
+      const rounds = Number(document.querySelector("#ppfRoundChips .ppc-chip.active")?.dataset.val || 5);
+      const rule = document.querySelector("#ppfRuleChips .ppc-chip.active")?.dataset.val || "relaxed";
+      const code = String(Math.floor(1000 + Math.random() * 9000));
+
+      const challenge = {
+        code,
+        cat,
+        rounds,
+        rule,
+        hostName: socialState.username || "Friend",
+        hostScore: 0,
+        createdAt: Date.now()
+      };
+
+      const existing = loadChallenges();
+      existing.unshift(challenge);
+      saveChallenges(existing);
+      renderSavedChallenges();
+      renderActiveChallengeCard(challenge);
+
+      const url = makeChallengeUrl(challenge);
+      if (typeof window.ppOpenShareSheet === "function") {
+        window.ppOpenShareSheet({
+          title: `PricePoint Challenge #${code}`,
+          subtitle: `${cat} • ${rounds} Rounds • ${formatRuleLabel(rule)}`,
+          text: `I created a custom ${rounds}-round ${cat} challenge on PricePoint! Play it first:`,
+          url
+        });
+      }
+    });
+
+    renderSavedChallenges();
+
+    /* Handle incoming ?challenge= or ?room= links */
     const urlParams = new URLSearchParams(window.location.search);
-    const incomingRoom = (urlParams.get("room") || "").trim().toUpperCase();
-    if (incomingRoom) {
+    const incomingChallenge = (urlParams.get("challenge") || urlParams.get("room") || "").trim().toUpperCase();
+    if (incomingChallenge) {
       const host = urlParams.get("host") || "Your Friend";
       const target = Number(urlParams.get("target")) || 0;
-      setTimeout(() => launch5RoundRoomRace(incomingRoom, host, target), 150);
+      const cat = urlParams.get("cat") || "All";
+      const rounds = Number(urlParams.get("rounds")) || 5;
+      const rule = urlParams.get("rule") || "relaxed";
+
+      const returningFriend = (urlParams.get("friend") || "").trim();
+      const returningScore = Number(urlParams.get("fscore")) || 0;
+      const returningAcc = Number(urlParams.get("facc")) || 0;
+      const returningLvl = Number(urlParams.get("flvl")) || 1;
+
+      if (returningFriend && returningScore > 0) {
+        upsertFriendScore({
+          name: returningFriend,
+          lvl: returningLvl,
+          xp: returningLvl * 150,
+          accuracy: returningAcc,
+          plays: rounds,
+          rp: 1000 + Math.round(returningScore / 20),
+          streak: 1,
+          daily: returningScore
+        });
+        showToast(`${returningFriend} scored ${returningScore.toLocaleString()} pts!`);
+      } else {
+        if (target > 0 && host) {
+          upsertFriendScore({
+            name: host,
+            lvl: 1,
+            xp: Math.round(target / 10),
+            accuracy: Math.min(99, Math.round(target / (rounds * 10))),
+            plays: rounds,
+            rp: 1000,
+            streak: 1,
+            daily: target
+          });
+        }
+        setTimeout(() => {
+          startCustomChallengeRun(
+            { code: incomingChallenge, cat, rounds, rule, hostName: host, targetScore: target },
+            true
+          );
+        }, 160);
+      }
     }
 
     /* =========================================================================
-       12. MULTI-STAT FILTERABLE LEADERBOARD (RANKS TAB)
+       12. BOT-FREE MULTI-STAT LEADERBOARD (RANKS TAB)
        ========================================================================= */
     function renderLeaderboardRows(sortKey) {
       const board = document.getElementById("pprkDynamicBoard");
@@ -2823,6 +1908,18 @@
       const userDaily = Number(dSt.score) || 0;
       const userRp = Number(rSt.rp) || 1000;
 
+      const friends = loadFriendScores().map((f) => ({
+        name: f.name,
+        isYou: false,
+        lvl: Number(f.lvl) || 1,
+        xp: Number(f.xp) || 0,
+        accuracy: Number(f.accuracy) || 0,
+        plays: Number(f.plays) || 0,
+        rp: Number(f.rp) || 1000,
+        streak: Number(f.streak) || 1,
+        daily: Number(f.daily) || 0
+      }));
+
       const players = [
         {
           name: `${socialState.username || "You"} (You)`,
@@ -2835,12 +1932,7 @@
           streak: userStreak,
           daily: userDaily
         },
-        { name: "TagSniper", isYou: false, lvl: 6, xp: 1420, accuracy: 84, plays: 94, rp: 1380, streak: 9, daily: 4320 },
-        { name: "ApexPricer", isYou: false, lvl: 5, xp: 1110, accuracy: 79, plays: 76, rp: 1290, streak: 7, daily: 3980 },
-        { name: "VaultHunter", isYou: false, lvl: 4, xp: 790, accuracy: 74, plays: 58, rp: 1185, streak: 5, daily: 3610 },
-        { name: "ScaleKing", isYou: false, lvl: 4, xp: 640, accuracy: 71, plays: 49, rp: 1120, streak: 6, daily: 3190 },
-        { name: "MarketHawk", isYou: false, lvl: 3, xp: 430, accuracy: 66, plays: 34, rp: 1055, streak: 4, daily: 2840 },
-        { name: "PriceViper", isYou: false, lvl: 2, xp: 240, accuracy: 61, plays: 21, rp: 985, streak: 3, daily: 2410 }
+        ...friends
       ];
 
       players.sort((a, b) => (b[sortKey] || 0) - (a[sortKey] || 0));
@@ -2855,7 +1947,7 @@
       };
       if (lbl) lbl.textContent = labelMap[sortKey] || "Sorted by XP";
 
-      board.innerHTML = players.map((p, idx) => {
+      const rowsHtml = players.map((p, idx) => {
         let metricText = `${p.xp.toLocaleString()} XP`;
         if (sortKey === "accuracy") metricText = `${p.accuracy}% Acc`;
         else if (sortKey === "plays") metricText = `${p.plays} Plays`;
@@ -2876,6 +1968,25 @@
           </div>
         `;
       }).join("");
+
+      const emptyFriendsBanner = friends.length === 0
+        ? `
+          <div style="margin-top:12px; padding:14px; border-radius:14px; background:var(--pp-surface-2); border:1px dashed var(--pp-border); text-align:center;">
+            <div style="font-size:0.84rem; font-weight:800; margin-bottom:4px;">No bots — only real players</div>
+            <div style="font-size:0.75rem; color:var(--pp-muted); margin-bottom:10px;">
+              Send a custom challenge link to add friends to your live leaderboard.
+            </div>
+            <button type="button" class="pp-btn-sm pp-btn-primary" id="pprkInviteFriendBtn">Challenge a Friend</button>
+          </div>
+        `
+        : "";
+
+      board.innerHTML = rowsHtml + emptyFriendsBanner;
+
+      const inviteBtn = document.getElementById("pprkInviteFriendBtn");
+      if (inviteBtn) {
+        inviteBtn.onclick = () => switchTab("ppViewSocial");
+      }
     }
 
     document.getElementById("pprkFilterBar").addEventListener("click", (e) => {
@@ -2893,7 +2004,7 @@
     window.__ppSyncRanks();
 
     /* =========================================================================
-       13. PROFILE SYNC, MISSIONS & UNLOCKABLE COSMETICS
+       13. PROFILE SYNC, DAILY MISSIONS & UNLOCKABLE COSMETICS
        ========================================================================= */
     const usernameInput = document.getElementById("ppUsernameInput");
     if (usernameInput) {
@@ -2941,7 +2052,7 @@
 
       applyCosmetics(socialState);
 
-      /* Render Missions Card (Balanced V6 XP Rewards) */
+      /* Render Missions Card */
       const today = todayUtcKey();
       const dSt = getDailyState();
       const dailyDoneCount = Math.min(DAILY_TOTAL, Number(dSt.index) || 0);
